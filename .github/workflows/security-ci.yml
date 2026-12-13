@@ -34,6 +34,18 @@ jobs:
           fi
       - name: Validate source and dependency preflight
         run: npm run release:preflight
+      - name: Print validated candidate lockfile for private review
+        if: steps.lock.outputs.generated == 'true'
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const bytes=readFileSync('package-lock.json');
+          console.log('ARTHA_LOCK_SHA256 '+createHash('sha256').update(bytes).digest('hex'));
+          const encoded=bytes.toString('base64');
+          for(let offset=0;offset<encoded.length;offset+=2048)console.log('ARTHA_LOCK_PART '+offset+' '+encoded.slice(offset,offset+2048));
+          NODE
       - name: Preserve candidate lockfile for review
         if: steps.lock.outputs.generated == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
