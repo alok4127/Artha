@@ -1,0 +1,51 @@
+name: Security verification (no deployment)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artha-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+          package-manager-cache: false
+      - name: Generate a candidate lockfile only when absent
+        id: lock
+        shell: bash
+        run: |
+          if [[ ! -f package-lock.json ]]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+            echo 'generated=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Validate source and dependency preflight
+        run: npm run release:preflight
+      - name: Preserve candidate lockfile for review
+        if: steps.lock.outputs.generated == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: artha-lockfile-candidate
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 3
+      - name: Clean dependency installation
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build and test with synthetic fixtures
+        run: npm run verify
+      - name: Dependency vulnerability gate
+        run: npm audit --audit-level=high
+
