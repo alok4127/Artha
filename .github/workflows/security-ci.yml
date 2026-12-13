@@ -68,6 +68,7 @@ jobs:
             sleep 1
           done
           [[ "$ready" = true ]]
+          curl --silent --fail --max-time 5 -H 'Host: artha.example.test' http://127.0.0.1:5199/api/health | jq -e '.ready == true'
           jq -e '.strictProtection == true and .hosted == true' "$scratch/config.json" > /dev/null
           grep -qi '^Strict-Transport-Security:' "$scratch/headers"
           status="$(curl --silent --max-time 5 -H 'Host: artha.example.test' -o "$scratch/denied.json" -w '%{http_code}' http://127.0.0.1:5199/api/book)"
@@ -75,4 +76,3 @@ jobs:
           [[ "$(docker compose -p "$project" exec -T app id -u)" != 0 ]]
           docker compose -p "$project" exec -T app node audit-check.mjs /audit/events.jsonl
           echo 'Synthetic container smoke test passed; live HTTPS proxy and real infrastructure remain unverified.'
-

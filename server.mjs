@@ -1,6 +1,7 @@
-import {actionFor,describeSecurity,deviceLabel,liveSession,newSession,note,requireFactor,strictProtection,protectionRequired,requireProtection} from './security.mjs'
+import {actionFor,describeSecurity,deviceLabel,liveSession,newSession,note,recognizeBrowser,reserveBrowserAlert,sendBrowserAlert,requireFactor,strictProtection,protectionRequired,requireProtection} from './security.mjs'
 import {validateWriteKey,requireWriteProof} from './write-auth.mjs'
 import {auditConfig,auditOperation} from './audit.mjs'
+import {scheduleBackups} from './ops-backup.mjs'
 import {stock} from './stocks.mjs'
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
@@ -32,6 +33,17 @@ async function body(req){
  }
  try{return JSON.parse(Buffer.concat(parts).toString())||{}}catch{reject(400,'Invalid request.')}
 }
+// Check the same SQLite connection used for financial writes without altering account data.
+export function checkWriteReadiness(db){
+ let begun=false
+ try{
+  db.exec('BEGIN IMMEDIATE');begun=true
+  if(db.prepare('UPDATE artha_health SET probe=1-probe WHERE singleton=1').run().changes!==1)return false
+  db.exec('ROLLBACK');begun=false
+  return true
+ }catch{return false}
+ finally{if(begun)try{db.exec('ROLLBACK')}catch{}}
+}
 export function service(file,{origin='',invite='',env=process.env,deliver=fetch,auditSink}={}){
  const strict=strictProtection(env)
  if(env.ARTHA_SECURITY_MODE==='production'&&!origin)throw Error('Production mode requires an HTTPS origin.')
@@ -47,7 +59,7 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
  for(const [field,type] of [['security','BLOB'],['revision','INTEGER NOT NULL DEFAULT 0'],['failures','INTEGER NOT NULL DEFAULT 0'],['failureWindow','INTEGER NOT NULL DEFAULT 0'],['failureCount','INTEGER NOT NULL DEFAULT 0']]){
   if(!db.prepare('PRAGMA table_info(accounts)').all().some(c=>c.name===field))db.exec('ALTER TABLE accounts ADD COLUMN '+field+' '+type)
  }
- db.exec('PRAGMA secure_delete=ON')
+ db.exec('PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS artha_health(singleton INTEGER PRIMARY KEY CHECK(singleton=1),probe INTEGER NOT NULL); INSERT OR IGNORE INTO artha_health VALUES(1,0)')
  const sessions=new Map(),attempts=[]
  const devices=id=>Array.from(sessions.values()).filter(s=>s.id===id&&liveSession(s))
  const fail=row=>{if(row){const now=Date.now(),cutoff=now-60000;db.prepare('UPDATE accounts SET failures=min(failures+1,100), failureCount=CASE WHEN failureWindow>? THEN min(failureCount+1,100) ELSE 1 END, failureWindow=CASE WHEN failureWindow>? THEN failureWindow ELSE ? END WHERE id=? AND salt=?').run(cutoff,cutoff,now,row.id,row.salt)}}
@@ -85,6 +97,7 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
     res.setHeader('Content-Type',(url==='/'?'text/html':url.endsWith('.svg')?'image/svg+xml':url.endsWith('.webmanifest')?'application/manifest+json':url.endsWith('.js')?'text/javascript':'text/css')+'; charset=utf-8')
     return res.end(readFileSync(join(dist,url==='/'?'index.html':url)))
    }
+   if(method==='GET'&&url==='/api/health'){const ok=checkWriteReadiness(db);return send({ready:ok},ok?200:503)}
    if(method==='GET'&&url==='/api/config')return send({publisher:env.KITE_PUBLISHER_ID||'',hosted:!!origin,strictProtection:strict})
    if(method==='GET'&&url.startsWith('/api/market?')){
     while(quotes.length&&quotes[0]<Date.now()-60000)quotes.shift()
@@ -94,6 +107,8 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
    }
    const device=deviceLabel(req.headers['user-agent'])
    const token=req.headers.cookie?.match(/(?:^|; *)artha=([a-f0-9]{64})(?:;|$)/)?.[1]
+   const browserName=origin?'__Host-artha-device':'artha-device'
+   const browserToken=req.headers.cookie?.match(new RegExp('(?:^|; *)'+browserName+'=([a-f0-9]{64})(?:;|$)'))?.[1]
    const cookie=(v,seconds)=>res.setHeader('Set-Cookie','artha='+v+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+seconds+(origin?'; Secure':''))
    const payload=method==='GET'?{}:await body(req)
    const operation=auditOperation(url,method,payload.action)
@@ -120,17 +135,18 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
     const salt=reset?randomBytes(16):row?.salt||randomBytes(16)
     const key=await makeKey(password,salt)
     const bundle=recovery(key)
-    let state={}
+    let state={},browser,alert=false
     async function logAccess(current,oldKey){
      state=current.security?unseal(current.security,oldKey):{}
      try{if(await requireFactor(state,payload.otp)==='recovery')note(state,'MFA recovery code used',device)}
      catch(e){fail(current);throw e}
      if(reset)delete state.deviceLink
      if(current.failures)note(state,'Failed verification attempts since last sign-in: '+current.failures,'Account')
-     if(!rotate&&!reset&&!state.events?.some(x=>x.device===device))note(state,'Unfamiliar browser or platform',device)
+     if(!rotate){browser=await recognizeBrowser(state,browserToken,email,device);alert=reserveBrowserAlert(state,browser,env)}
      note(state,rotate?'Recovery code replaced':reset?'Password reset':'Signed in',device)
     }
     if(register){
+     browser=await recognizeBrowser(state,browserToken,email,device,true)
      note(state,'Account created',device)
      const insert=db.prepare('INSERT OR IGNORE INTO accounts(email,name,salt,vault,recovery,security) VALUES(?,?,?,?,?,?)').run(email,name,salt,seal(empty,key),bundle.wrapped,seal(state,key))
      if(!insert.changes)reject(409,'This account already exists. Sign in instead.')
@@ -163,6 +179,8 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
     }
     sessions.set(next,{...newSession(device),id:user.id,key,writeKey})
     cookie(next,ttl/1000)
+    if(browser)res.setHeader('Set-Cookie',[res.getHeader('Set-Cookie'),browserName+'='+browser.token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=7776000'+(origin?'; Secure':'')])
+    if(alert)await sendBrowserAlert(email,env,deliver)
     return send(register||reset?{code:bundle.code}:{})
     }finally{inFlight--}
    }
@@ -252,9 +270,10 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
    reject(404,'Unknown request.')
   }catch(e){return send({error:e.status?e.message:'Could not complete the request.'},e.status||500)}
  })
+ const stopBackups=scheduleBackups(db,file,env)
  const sweep=setInterval(()=>{for(const [token,s] of sessions)if(!liveSession(s))sessions.delete(token)},60000)
  sweep.unref()
- server.on('close',()=>{clearInterval(sweep);sessions.clear();db.close()})
+ server.on('close',()=>{clearInterval(sweep);stopBackups();sessions.clear();db.close()})
  return server
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

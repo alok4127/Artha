@@ -18,7 +18,7 @@ export function setup(overrides={}){
   const res=await app.fetch(req,env)
   const json=await res.json()
   assert.equal(res.status,expected,json.error)
-  return {...json,cookie:res.headers.get('set-cookie')?.split(';')[0]}
+  return {...json,cookie:res.headers.get('set-cookie')?.split(';')[0],cookies:res.headers.getSetCookie().map(x=>x.split(';')[0])}
  }
  return {db,api}
 }

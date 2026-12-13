@@ -1,5 +1,5 @@
 import {GoalBands} from './GuideQuestions'
-import {SecurityCentre} from './SecurityCentre'
+import {SecurityCentre,VerifyFields,verifyAction} from './SecurityCentre'
 import {Enrollment} from './Enrollment'
 import {ShieldCheck} from 'lucide-react'
 import {Fraud} from './Fraud'
@@ -44,9 +44,30 @@ function App(){
  const b=sample?trial:own
  const flags=useMemo(()=>scan(b.entries),[b])
  const [m,month]=useState(()=>latest(b)),[page,go]=useState(0),[menu,open]=useState(false)
+ const drawer=useRef<HTMLElement>(null),content=useRef<HTMLElement>(null),dock=useRef<HTMLElement>(null),opener=useRef<HTMLElement|null>(null)
+ function toggleMenu(event:React.MouseEvent<HTMLButtonElement>){opener.current=event.currentTarget;open(!menu)}
+ useEffect(()=>{
+  const media=window.matchMedia('(max-width:970px)')
+  function resize(){if(!media.matches)open(false)}
+  if(!menu)return
+  const panel=drawer.current,main=content.current,bottom=dock.current
+  if(!panel||!media.matches){open(false);return}
+  if(main)main.inert=true;if(bottom)bottom.inert=true
+  const buttons=()=>Array.from(panel.querySelectorAll<HTMLButtonElement>('button:not([disabled])'))
+  buttons()[0]?.focus()
+  function keyboard(event:KeyboardEvent){
+   if(event.key==='Escape'){event.preventDefault();open(false);return}
+   if(event.key!=='Tab')return
+   const items=buttons(),first=items[0],last=items[items.length-1]
+   if(event.shiftKey&&(document.activeElement===first||!panel!.contains(document.activeElement))){event.preventDefault();last?.focus()}
+   else if(!event.shiftKey&&(document.activeElement===last||!panel!.contains(document.activeElement))){event.preventDefault();first?.focus()}
+  }
+  document.addEventListener('keydown',keyboard);media.addEventListener('change',resize)
+  return ()=>{document.removeEventListener('keydown',keyboard);media.removeEventListener('change',resize);if(main)main.inert=false;if(bottom)bottom.inert=false;if(opener.current?.isConnected&&media.matches)opener.current.focus()}
+ },[menu])
  const [editor,edit]=useState<Edit>(),[q,search]=useState(''),[filter,select]=useState('')
- function navigate(n:number){go(n);open(false);search('');select('');window.scrollTo(0,0)}
- const [replacement,replaceCode]=useState('')
+ function navigate(n:number){confirmPrint(false);setPrintError('');go(n);open(false);search('');select('');window.scrollTo(0,0)}
+ const [replacement,replaceCode]=useState(''),[printing,confirmPrint]=useState(false),[printBusy,setPrintBusy]=useState(false),[printError,setPrintError]=useState('')
  const [warning,warn]=useState('')
  const [online,allowOnline]=useState(false)
  const [changing,rekey]=useState(false)
@@ -193,20 +214,21 @@ function App(){
  if(typeof window!=='undefined'&&!ready)return <div className="opening"><Brand/><p>Opening your records…</p></div>
  return <>
  <Brand/>
- <aside className={menu?'open':''}>
+ <aside id="main-navigation" ref={drawer} className={menu?'open':''} role={menu?'dialog':undefined} aria-modal={menu||undefined} aria-label="Navigation">
+ <button className="drawer-close" onClick={()=>open(false)}><X size={20}/> Close navigation</button>
  <nav aria-label="Main">{pages.map((title,i)=>{const Icon=icons[i];return <button key={title} aria-current={page===i?'page':undefined} onClick={()=>i===6?guide(0):navigate(i)}><Icon/>{title}</button>})}</nav>
  <div className="account"><div className="avatar">{initials}</div><div style={{overflowWrap:'anywhere',minWidth:0}}>{name}<small>{sample?'Sample data':'My records'}</small></div></div>
  <button className="switch" onClick={switchBook}>{sample?'Use my records':'View sample data'} <ArrowUpRight size={16}/></button>
 
  {user&&<button className="switch" onClick={logout}>Sign out</button>}
  </aside>
- {menu&&<button className="shade" aria-label="Close navigation" onClick={()=>open(false)}/>}
- <main><div className="mobile row"><button aria-label="Menu" onClick={()=>open(!menu)}>{menu?<X/>:<Menu/>}</button><button onClick={switchBook}>{sample?'Use my records':'View sample'}</button></div>
+ {menu&&<button className="shade" aria-label="Close navigation" tabIndex={-1} onClick={()=>open(false)}/>}
+ <main ref={content}><div className="mobile row"><button aria-label="Menu" aria-controls="main-navigation" aria-expanded={menu} onClick={toggleMenu}>{menu?<X/>:<Menu/>}</button><button onClick={switchBook}>{sample?'Use my records':'View sample'}</button></div>
  <header><div><label className="month">{label(m)} {m.slice(0,4)} <ChevronDown size={14}/><input type="month" aria-label="Reporting month" value={m} onClick={e=>{try{e.currentTarget.showPicker?.()}catch{e.currentTarget.focus()}}} onChange={e=>{if(e.target.value){month(e.target.value);select('')}}}/></label>
  <h1>{page?pages[page]:'Good '+greeting+', '+name.split(/\s+/)[0]+'.'}</h1></div>
  <div className="actions">{(page===4||page===1)&&<button className="outline" onClick={()=>guide(page===4?0:1)}><Compass size={17}/>{page===4?'Investment guide':'Check payment'}</button>}{page<2&&<button className={page?'outline':'primary'} onClick={()=>{if(!user){intend(true);switchBook();return}if(sample)switchBook();edit({kind:'import'})}}><Upload size={17}/>Import CSV</button>}
  {page>0&&page<4&&<button className="primary" onClick={()=>edit({kind:actions[page] as Edit['kind']})}><Plus size={17}/>New {actions[page]}</button>}
- {page===5&&<button className="primary" onClick={()=>window.print()}>Print report</button>}</div></header>
+ {page===5&&<button className="primary" onClick={()=>sample?window.print():confirmPrint(true)}>Print report</button>}</div></header>
  <article key={page+'-'+m+sample}>
  {warning&&!sample&&page!==7&&<div className="fraud" role="status">{warning} <button onClick={()=>{warn('');navigate(7)}}>Review security activity</button></div>}
  {message&&<div role="alert" className="loss">{message}</div>}
@@ -236,12 +258,21 @@ function App(){
  {(page===3||page===5)&&<Analysis b={b} m={m} page={page}/>}
  {page===0&&<div className="guideLink"><button onClick={()=>guide(0)}><Compass size={18}/>Financial guide</button><button onClick={()=>guide(1)}>Check a payment <ArrowUpRight size={16}/></button></div>}
  {page===7&&(user&&!offline&&!sample?<SecurityCentre user={user} clear={code=>{clear();replaceCode(code||"")}} rotate={()=>prompt(true)} online={online} allowOnline={allowOnline} backup={()=>navigate(5)} rekey={()=>rekey(true)}/>:<section><h2>Account protection</h2><p>{offline?'The standalone edition has local vault encryption only. Open the account edition for session and authenticator controls.':'Open your personal records to manage authenticator codes, active sessions, encrypted backups and privacy.'}</p>{!offline&&<button className="primary" onClick={switchBook}>Use my records</button>}</section>)}
+ {page===5&&!sample&&printing&&<section className="protection private-print-confirm"><h2>Confirm private report print</h2><p>Printed reports and PDFs contain readable financial data. Only use a trusted printer or destination. Browser print shortcuts are outside Artha's control.</p>
+ <form onSubmit={async e=>{
+  e.preventDefault();const data=new FormData(e.currentTarget),epoch=privateEpoch.current;setPrintBusy(true);setPrintError('')
+  try{if(user&&!offline)await verifyAction(user.id,'print',data);if(epoch!==privateEpoch.current)return;confirmPrint(false);window.print()}
+  catch(err){setPrintError((err as Error).message)}finally{setPrintBusy(false)}
+ }}>
+ {!offline&&<VerifyFields/>}
+ {printError&&<p role="alert">{printError}</p>}
+ <div className="row"><button type="button" onClick={()=>confirmPrint(false)} disabled={printBusy}>Cancel</button><button className="primary" disabled={printBusy}>Confirm print</button></div></form></section>}
  {page===5&&!sample&&<BackupPanel id={user?.id} key={user?.id} book={b} save={save}/>}
  {page===5&&<Recurring b={b} m={m}/>}
  </article></main>
- <nav className="dock" aria-label="Phone navigation">{[0,1,6,4,-1].map((i,j)=>{
+ <nav ref={dock} className="dock" aria-label="Phone navigation">{[0,1,6,4,-1].map((i,j)=>{
  const Icon=i===-1?Menu:icons[i]
- return <button key={i} aria-current={i===page?'page':undefined} onClick={()=>i<0?open(!menu):i===6?guide(0):navigate(i)}><Icon/>{['Home','Activity','Guide','Invest','More'][j]}</button>
+ return <button key={i} aria-current={i===page?'page':undefined} aria-controls={i<0?'main-navigation':undefined} aria-expanded={i<0?menu:undefined} onClick={e=>i<0?toggleMenu(e):i===6?guide(0):navigate(i)}><Icon/>{['Home','Activity','Guide','Invest','More'][j]}</button>
  })}</nav>
  {changing&&user&&<Unlock changing data={user} done={unlock} cancel={()=>rekey(false)}/>}
  {locked&&(locked.protectionRequired?<Enrollment data={locked} done={enter} cancel={logout}/>:<Unlock data={locked} done={unlock} cancel={logout}/>)}

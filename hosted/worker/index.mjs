@@ -1,4 +1,4 @@
-import {actionFor,describeSecurity,deviceLabel,liveSession,newSession,note,requireFactor,strictProtection,protectionRequired,requireProtection} from './security.mjs'
+import {actionFor,describeSecurity,deviceLabel,liveSession,newSession,note,recognizeBrowser,reserveBrowserAlert,sendBrowserAlert,requireFactor,strictProtection,protectionRequired,requireProtection} from './security.mjs'
 import {validateWriteKey,requireWriteProof} from './write-auth.mjs'
 import {auditConfig,auditOperation} from './audit.mjs'
 import {stock} from './stocks.mjs'
@@ -61,6 +61,16 @@ export default {async fetch(req,env){
   }
   const store=env.BUCKET
   if(!store)reject(503,'Account storage unavailable.')
+  if(method==='GET'&&path==='/api/health'){
+   limit('health',12)
+   try{
+    const probe='health/readiness-v1',prior=await store.get(probe),value=hex(bytes(16))
+    const wrote=await store.put(probe,JSON.stringify({value}),{onlyIf:prior?{etagMatches:prior.etag}:{etagDoesNotMatch:'*'}})
+    const check=wrote&&await store.get(probe)
+    if(!check||(await check.json()).value!==value)throw Error('Storage probe failed')
+    return send({ready:true})
+   }catch{return send({ready:false},503)}
+  }
   const payload=method==='GET'?{}:await input(req)
   const token=req.headers.get('Cookie')?.match(/(?:^|; *)__Host-artha=([a-f0-9]{64})\.([a-f0-9]{64})(?:;|$)/)
   const auth=method==='POST'&&['/api/register','/api/login','/api/reset','/api/rotate'].includes(path)
@@ -125,7 +135,8 @@ export default {async fetch(req,env){
    }
    if(reset)delete state.deviceLink
    if(record?.failures)note(state,'Failed verification attempts since last sign-in: '+record.failures,'Account')
-   if(!create&&!rotate&&!reset&&!state.events?.some(x=>x.device===device))note(state,'Unfamiliar browser or platform',device)
+   const browser=rotate?null:await recognizeBrowser(state,req.headers.get('Cookie')?.match(/(?:^|; *)__Host-artha-device=([a-f0-9]{64})(?:;|$)/)?.[1],email,device,create)
+   const alert=reserveBrowserAlert(state,browser,env)
    note(state,create?'Account created':rotate?'Recovery code replaced':reset?'Password reset':'Signed in',device)
    if(record){record.failures=0;record.attempts=[]}
    if(!create&&!reset)record.vault=await seal(key,data)
@@ -142,7 +153,9 @@ export default {async fetch(req,env){
     record.sessions.push({...newSession(device),id:await digest(next),expires:Date.now()+ttl,wrapped:await seal(secret,hex(key)),writeKey})
     await commit()
     setCookie(id+'.'+next)
+    if(browser)headers.append('Set-Cookie','__Host-artha-device='+browser.token+'; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=7776000')
    }else await commit()
+   if(alert)await sendBrowserAlert(email,env)
    return send({code})
   }
   if(!active)expired()

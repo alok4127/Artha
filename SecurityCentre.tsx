@@ -68,7 +68,7 @@ export function SecurityCentre({user,clear,rotate,backup,rekey,online,allowOnlin
  {enrollment&&<p>Verify your email and finish authenticator setup before accessing financial records.</p>}
  {!enrollment&&<>
  {s.mfa&&<div><button onClick={()=>choose('spares')}>Replace MFA recovery codes</button></div>}
- <p>Use a fresh code for each action. Codes change every 30 seconds. If you lose your phone, sign in with a spare code and use another to disable MFA. Keep at least two spare codes. Without your authenticator or unused codes you can lose access.</p>
+ <p>Use a fresh code for each action. Codes change every 30 seconds. If you lose your phone, sign in with a spare code and use another to {s.required?'replace your authenticator':'disable MFA'}. Keep at least two spare codes. Without your authenticator or unused codes you can lose access.</p>
  <p>Vault passkey · {s.deviceLinked?'Linked':'Not linked'}</p>
  {s.deviceLinked?<button onClick={()=>choose('unlink')}>Remove device PIN / biometric unlock</button>:available()?<button onClick={()=>choose('device')}>Link device PIN / biometric unlock</button>:<small>Use a compatible secure browser.</small>}
  <div><button onClick={()=>choose("password")}>Change account password</button></div>
@@ -76,11 +76,12 @@ export function SecurityCentre({user,clear,rotate,backup,rekey,online,allowOnlin
  </section>
  {!enrollment&&<>
  {s&&<section className="protection"><div className="row"><h2>Active sessions</h2>{s.sessions.length>1&&<button onClick={()=>choose('others')}>Sign out others</button>}</div>
- <p>Sessions expire after five idle minutes or eight hours. Browser labels are estimates.</p>
+ <p>Sessions expire after five idle minutes or eight hours. Browser labels are estimates. A separate random browser identifier detects unfamiliar sign-ins even on the same browser type; it is not a login credential. Clearing cookies may trigger an alert. New-browser alerts appear in recent activity; email delivery requires operator configuration.</p>
  {s.sessions.map(x=><div className="line" key={x.handle}><span>{x.device}<small>Signed in {stamp(x.created)}</small></span>{x.current?<b>This session</b>:<button onClick={()=>choose('revoke',x.handle)}>Revoke</button>}</div>)}</section>}
  <section className="protection"><h2>Privacy and financial data</h2>
- <p>Vault encryption is active. CSVs are read on this device. The guide runs locally. No banks or broker accounts are linked. Online fund searches send your search terms to the provider.</p>
+ <p>Vault encryption is active. CSVs are read on this device. The guide runs locally. No banks or broker accounts are linked. Online fund searches send only search terms to the provider when you opt in for this session. No financial records are sent to external AI.</p>
  <button onClick={()=>allowOnline(!online)}>{online?'Disable online market data':'Enable online market data for this session'}</button>
+ <p>Privacy and retention: recent security activity holds up to 50 events. Recognised browser identifiers expire after 90 days and are stored as per-account hashes. Account deletion removes active synced records and revokes sessions; independent backups and security audit records may be retained separately. Production retention and deletion reconciliation require operator verification.</p>
  <div className="row"><button onClick={backup}>Encrypted backups</button><button onClick={rekey}>Change vault passphrase</button></div></section>
  {s&&<section className="protection"><h2>Recent security activity</h2>
  {s.events.length===0&&<p>No recorded events yet.</p>}

@@ -40,6 +40,28 @@ export function deviceLabel(ua=''){
 export function note(state,action,device){
  state.events=[{action,device,time:Date.now()},...(state.events||[])].slice(0,50)
 }
+// This identifier is not an authentication credential. It is retained only as a per-account hash.
+export async function recognizeBrowser(state,raw,subject,device,register=false,now=Date.now()){
+ const token=typeof raw==='string'&&/^[a-f0-9]{64}$/.test(raw)?raw:randomHex(32)
+ const hash=await hashText('artha-browser-v1/'+subject+'/'+token)
+ const recent=(state.recognizedBrowsers||[]).filter(x=>x.seen>now-90*86400000)
+ const unfamiliar=!recent.some(x=>sameText(x.hash,hash))
+ state.recognizedBrowsers=[{hash,seen:now},...recent.filter(x=>!sameText(x.hash,hash))].slice(0,20)
+ if(unfamiliar&&!register)note(state,'Unfamiliar browser or device',device)
+ return {token,unfamiliar:unfamiliar&&!register}
+}
+// Rate-limit notification attempts in encrypted account state before committing sign-in.
+export function reserveBrowserAlert(state,browser,env,now=Date.now()){
+ if(!state.verified||!browser?.unfamiliar||env.ARTHA_SECURITY_ALERTS!=='true'||!canMail(env)||state.lastBrowserAlert>now-1800000)return false
+ state.lastBrowserAlert=now
+ return true
+}
+export async function sendBrowserAlert(email,env,deliver=fetch){
+ try{
+  const response=await deliver('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),headers:{Authorization:'Bearer '+env.ARTHA_MAIL_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.ARTHA_MAIL_FROM,to:[email],subject:'Artha security alert',text:'A sign-in from an unfamiliar browser was recorded. If this was not you, open Artha directly to review active sessions, revoke unfamiliar sessions and change your password.'})})
+  return response.ok
+ }catch{return false}
+}
 export function newSession(device){
  const created=Date.now()
  return {handle:randomHex(16),device,created,expires:created+8*3600000,idle:created+300000}
@@ -141,12 +163,12 @@ export async function actionFor(state,current,payload,email,env,deliver=fetch){
   case 'delete':
    if(payload.confirm!=='DELETE')denied(400,'Type DELETE to confirm.')
    result.remove=true;break
-  case 'export':case 'restore':case 'broker':
+  case 'export':case 'restore':case 'broker':case 'print':
    if(action==='export'&&state.events?.filter(e=>e.action==='Backup export authorised'&&e.time>Date.now()-600000).length>=3){
     if(!state.seed)denied(429,'Repeated exports. Wait ten minutes or enable MFA.')
     note(state,'Frequent exports',device)
    }
-   note(state,({export:'Backup export authorised',restore:'Backup restore authorised',broker:'Broker handoff authorised',rekey:'Vault key change authorised'})[action],device);break
+   note(state,({export:'Backup export authorised',restore:'Backup restore authorised',broker:'Broker handoff authorised',print:'Financial report print authorised',rekey:'Vault key change authorised'})[action],device);break
   case 'email':
    if(!canMail(env))denied(503,'Email delivery is unavailable.')
    if(state.verified||state.mail?.sent>Date.now()-60000)denied(429,'Wait before requesting a new code.')

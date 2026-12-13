@@ -1,7 +1,7 @@
 // Offline operator snapshot for the small SQLite deployment. Never creates a plaintext staging copy.
 import {DatabaseSync} from 'node:sqlite'
 import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto'
-import {existsSync,readFileSync,writeFileSync,statSync} from 'node:fs'
+import {existsSync,readFileSync,writeFileSync,statSync,readdirSync,realpathSync,renameSync,unlinkSync} from 'node:fs'
 import {isAbsolute,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 const magic=Buffer.from('Artha-DB-v1\0'),max=256*1024*1024
@@ -53,6 +53,38 @@ export function snapshotFile(source,target,secret){
   db.exec('BEGIN');const bytes=encryptSnapshot(db,secret);db.exec('COMMIT')
   writeFileSync(target,bytes,{flag:'wx',mode:0o600,flush:true})
  }finally{db.close()}
+}
+// Opt-in scheduled local snapshots. No silent overwrites or deletion; operators must
+// configure offsite replication, retention and alerting before production approval.
+export function scheduledSnapshot(db,dir,secret){
+ if(!isAbsolute(dir)||!statSync(dir).isDirectory())throw Error('Backup directory must be an existing absolute directory.')
+ if(readdirSync(dir).filter(n=>/^artha-scheduled-.*\.arthadb$/.test(n)).length>=30)throw Error('Scheduled backup quota reached; review retention.')
+ const name='artha-scheduled-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomBytes(8).toString('hex')
+ const partial=resolve(dir,name+'.partial'),target=resolve(dir,name+'.arthadb')
+ let begun=false,created=false
+ try{
+  db.exec('BEGIN');begun=true
+  const encrypted=encryptSnapshot(db,secret)
+  db.exec('COMMIT');begun=false
+  writeFileSync(partial,encrypted,{flag:'wx',mode:0o600,flush:true});created=true
+  renameSync(partial,target);created=false
+  return target
+ }finally{
+  if(begun)try{db.exec('ROLLBACK')}catch{}
+  if(created)try{unlinkSync(partial)}catch{}
+ }
+}
+export function scheduleBackups(db,file,env,report=console.error){
+ const dir=env.ARTHA_BACKUP_DIR
+ if(!dir&&!env.ARTHA_BACKUP_KEY&&!env.ARTHA_BACKUP_INTERVAL_MINUTES)return ()=>{}
+ if(!dir||!isAbsolute(dir)||!statSync(dir).isDirectory()||realpathSync(dir)===realpathSync(resolve(file,'..')))throw Error('Use a dedicated, existing absolute backup directory separate from the database.')
+ backupKey(env.ARTHA_BACKUP_KEY).fill(0)
+ const minutes=Number(env.ARTHA_BACKUP_INTERVAL_MINUTES||1440)
+ if(!Number.isInteger(minutes)||minutes<60||minutes>1440)throw Error('Backup interval must be 60 to 1440 minutes.')
+ function run(){try{scheduledSnapshot(db,dir,env.ARTHA_BACKUP_KEY)}catch{report('Scheduled encrypted backup failed. Check backup storage and retention.')}}
+ run()
+ const timer=setInterval(run,minutes*60000);timer.unref()
+ return ()=>clearInterval(timer)
 }
 export function restoreFile(source,target,secret){
  distinctPaths(source,target)

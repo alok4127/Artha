@@ -85,3 +85,12 @@
  .month{min-height:28px}
 }
 @media print{.dock,.guideLink{display:none!important}}
+.drawer-close{display:none}
+@media screen and (max-width:970px){
+ #root>aside.open .drawer-close{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:16px;color:white}
+ #root>aside:not(.open){visibility:hidden}
+}
+#root main :focus-visible{outline:2px solid #0B1C30;outline-offset:3px}
+#root aside :focus-visible,#root .dock :focus-visible{outline:2px solid #E5C58E;outline-offset:2px}
+
+@media print{.private-print-confirm,.dock{display:none!important}}

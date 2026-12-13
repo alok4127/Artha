@@ -77,3 +77,22 @@ test('Conditional updates allow only one concurrent use of an MFA recovery code'
  assert.equal(results.filter(x=>x.status==='fulfilled').length,1)
  assert.ok([403,409].includes(results.find(x=>x.status==='rejected').reason.actual))
 })
+
+test('Worker storage health uses a verified conditional write and exposes only readiness',async()=>{
+ const {db,api}=setup()
+ assert.deepEqual(await api('health',200),{ready:true,cookie:undefined,cookies:[]})
+ assert.ok(db.has('health/readiness-v1'))
+ const response=await app.fetch(new Request(base+'/api/health'),{BUCKET:{get:async()=>null,put:async()=>{throw Error('storage unavailable')}}})
+ assert.equal(response.status,503);assert.deepEqual(await response.json(),{ready:false})
+})
+
+test('Worker returns separate secure browser cookie and detects a new browser',async()=>{
+ const {api}=setup()
+ const person={name:'Synthetic device',email:'worker-browser-review@example.test',password:'synthetic device test password'}
+ const first=await api('register',200,'',person)
+ const known=await api('login',200,first.cookies.join('; '),person)
+ assert.equal((await api('security',200,known.cookie)).events.some(e=>e.action.startsWith('Unfamiliar')),false)
+ const fresh=await api('login',200,'',person)
+ assert.equal((await api('security',200,fresh.cookie)).events.some(e=>e.action==='Unfamiliar browser or device'),true)
+ assert.match(first.cookies[1],/^__Host-artha-device=[a-f0-9]{64}$/)
+})
