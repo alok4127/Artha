@@ -48,3 +48,31 @@ jobs:
         run: npm run verify
       - name: Dependency vulnerability gate
         run: npm audit --audit-level=high
+      - name: Isolated Docker production-mode smoke test (synthetic only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ARTHA_ORIGIN='https://artha.example.test'
+          export ARTHA_INVITE='synthetic-ci-invitation-no-real-account'
+          export ARTHA_MAIL_KEY='synthetic-ci-no-email-delivery'
+          export ARTHA_MAIL_FROM='ci@example.test'
+          export ARTHA_AUDIT_KEY="$(node -e 'console.log(require("node:crypto").randomBytes(32).toString("hex"))')"
+          project="artha-ci-${GITHUB_RUN_ID}"
+          scratch="$(mktemp -d)"
+          trap 'docker compose -p "$project" down --volumes --remove-orphans' EXIT
+          docker compose -p "$project" config --quiet
+          docker compose -p "$project" up --build -d
+          ready=false
+          for attempt in {1..30}; do
+            if curl --silent --fail --max-time 3 -H 'Host: artha.example.test' -D "$scratch/headers" http://127.0.0.1:5199/api/config > "$scratch/config.json"; then ready=true; break; fi
+            sleep 1
+          done
+          [[ "$ready" = true ]]
+          jq -e '.strictProtection == true and .hosted == true' "$scratch/config.json" > /dev/null
+          grep -qi '^Strict-Transport-Security:' "$scratch/headers"
+          status="$(curl --silent --max-time 5 -H 'Host: artha.example.test' -o "$scratch/denied.json" -w '%{http_code}' http://127.0.0.1:5199/api/book)"
+          [[ "$status" = 401 ]]
+          [[ "$(docker compose -p "$project" exec -T app id -u)" != 0 ]]
+          docker compose -p "$project" exec -T app node audit-check.mjs /audit/events.jsonl
+          echo 'Synthetic container smoke test passed; live HTTPS proxy and real infrastructure remain unverified.'
+
