@@ -1,0 +1,7 @@
+{
+ "name":"artha","private":true,"type":"module",
+ "scripts":{"verify":"npm run build && npm test && git -C hosted diff --check","release:preflight":"node release-gate.mjs","release:verify":"npm run release:preflight && npm audit --audit-level=high && npm run verify","dev":"npm run build && node server.mjs","build":"node node_modules/typescript/bin/tsc && node node_modules/vite/bin/vite.js build && node standalone.mjs && node sync-hosted.mjs","start":"node server.mjs","test":"node --test *.test.mjs hosted/worker.test.mjs"},
+ "dependencies":{"react":"18.3.1","react-dom":"18.3.1","lucide-react":"0.359.0"},
+ "devDependencies":{"vite":"7.3.8","typescript":"5.9.3","@types/react":"18.3.31","@types/react-dom":"18.3.7"}
+}
+

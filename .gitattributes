@@ -1,0 +1,4 @@
+* text=auto
+# Approved reference assets are checked byte-for-byte by the design tests.
+style.css -text
+Chart.tsx -text

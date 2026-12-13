@@ -1,0 +1,87 @@
+@media screen and (min-width:971px){
+ #root>aside{top:0;z-index:5}
+ #root>.masthead{left:var(--rail);width:calc(100% - var(--rail));padding-right:var(--rail)}
+ #root>aside nav button{padding-block:clamp(10px,1.7vh,16px)}
+ #root>aside nav{margin-bottom:20px}
+}
+.dock{display:none}
+.guideTabs,.guideLink,.sources{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.guideLink{justify-content:space-between;color:#334e68;padding:5px 2px}
+.guideTabs{border-bottom:1px solid var(--border);gap:22px}
+.guideTabs button{padding:12px 0;border-bottom:3px solid transparent;color:#415367}
+.guideTabs button[aria-pressed=true]{color:var(--navy);border-color:var(--gold);font-weight:600}
+.eyebrow{text-transform:uppercase;letter-spacing:1.6px;font:600 11px 'Segoe UI',sans-serif;margin-bottom:10px;color:#415367}
+.advice{overflow-wrap:anywhere}
+.advice p{max-width:78ch}
+.advice h3{font:normal 24px var(--serif);color:var(--navy);margin:0}
+.advice small{line-height:1.6;font-size:14px}
+.advice label{font-weight:500;max-width:530px;margin-block:15px}
+.advice input,.advice select{font-weight:400}
+.guideForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+.guideForm label{align-content:end;min-width:0}
+.finding{background:#edf1f4;border-left:3px solid var(--blue);margin:20px 0;padding:20px}
+.finding p:last-child,.choice p{margin-bottom:0}
+.choice{padding:18px 0;border-top:1px solid var(--border)}
+.choice span{display:inline-block;color:#445e79;font-size:14px;margin-left:15px}
+.choice p{margin-top:5px}
+.sources,.textLink{margin:18px 0 5px}
+.sources{margin-bottom:20px}
+.sources a,.textLink{color:#304d6c;text-underline-offset:4px}
+.advice .tick{display:flex;align-items:flex-start;gap:12px;line-height:1.5;max-width:710px;cursor:pointer}
+.tick input{width:20px;height:20px;flex-shrink:0}
+.warning{color:#80551a;font-weight:600;line-height:1.5}
+@media screen and (max-width:970px){
+ #root>main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .dock{display:grid;grid-template-columns:repeat(5,1fr);gap:0;position:fixed;inset:auto 0 0;margin:0;background:var(--navy);color:white;z-index:2;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -3px 16px #0b1c3012}
+ .dock button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;font-size:12px;padding:10px 0;border-radius:0;min-height:64px}
+ .dock button[aria-current]{box-shadow:inset 0 3px var(--gold)}
+ .dock svg{width:21px;height:21px}
+ #root>.shade{z-index:5}
+ #root>aside.open{top:0;z-index:6;padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+ #root>aside button{min-height:44px}
+ #root>aside nav button{padding-block:11px}
+ .actions button{min-height:44px}
+ .fields input[type=range]{padding:0;min-height:34px}
+}
+@media screen and (max-width:720px){
+ #root>.masthead{height:80px;gap:3px}
+ #root>.masthead strong{font-size:36px}
+ #root>.masthead em{font-size:14px}
+ #root>main{padding-top:80px}
+ #root .mobile{margin:0 0 12px;padding:3px 0}
+ #root .mobile button{min-height:44px}
+ #root .mobile button:last-child{color:#334e68;font-weight:600}
+ header{gap:11px;margin-bottom:15px}
+ h1{font-size:32px;margin-top:4px}
+ .actions{width:100%;gap:8px}
+ .actions button{justify-content:center;flex:1;padding-inline:9px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px}
+ .stats>div{padding:0 10px 0 0}
+ .stats>div:nth-child(2){padding:0 0 0 14px}
+ .stats>div:last-child{grid-column:1/-1;grid-row:1;border:0;border-bottom:1px solid var(--border);margin-bottom:14px;padding:0 0 14px}
+ #root .stats strong{font-size:clamp(21px,6vw,31px);margin:4px 0}
+ #root .stats>div:last-child strong{font-size:34px}
+ .stats small{font-size:12px}
+ .chart svg{font-size:17px}
+ .grid{gap:14px}
+ .groups button:not(.empty){min-height:46px}
+ .groups{grid-auto-rows:minmax(46px,auto)}
+ .guideForm{display:block}
+ .guideTabs{display:grid;grid-template-columns:1.45fr 1.3fr 1fr;gap:4px}
+ .guideTabs button{font-size:13px;line-height:1.25;min-height:52px;justify-content:center;text-align:center}
+ .guideLink button,.sources a,.textLink{min-height:44px;display:flex;align-items:center}
+ .guideLink,.sources{gap:4px 12px}
+ .guideLink{font-size:13px}
+ .choice span{display:block;margin:5px 0}
+ .finding{padding:15px}
+ .advice h3{font-size:21px}
+ .advice .primary{width:100%;justify-content:center;min-height:46px}
+ .advice .tick input{width:22px}
+ .line,.goal{min-height:48px}
+ dialog{padding:18px;max-height:90dvh}
+ dialog button{min-height:44px}
+ #root .row.filters{flex-direction:column}
+ .notice{font-size:13px;gap:6px}
+ .month{min-height:28px}
+}
+@media print{.dock,.guideLink{display:none!important}}

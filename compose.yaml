@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      ARTHA_ORIGIN: ${ARTHA_ORIGIN:?Set the HTTPS origin}
+      ARTHA_INVITE: ${ARTHA_INVITE:?Set the registration invitation}
+      ARTHA_SECURITY_MODE: production
+      ARTHA_MAIL_KEY: ${ARTHA_MAIL_KEY:?Configure mail through private runtime secrets}
+      ARTHA_MAIL_FROM: ${ARTHA_MAIL_FROM:?Configure the verified sender}
+      ARTHA_AUDIT_KEY: ${ARTHA_AUDIT_KEY:?Configure a separate 256-bit audit key}
+      ARTHA_AUDIT_FILE: /audit/events.jsonl
+    volumes:
+      - records:/data
+      - audit:/audit
+    ports:
+      - "127.0.0.1:5199:5199"
+volumes:
+  records: {}
+  audit: {}

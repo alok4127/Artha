@@ -1,0 +1,30 @@
+.masthead{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ width:100%;text-align:center;color:#000;gap:6px;line-height:1
+}
+.masthead strong{font:normal clamp(40px,3.4vw,58px)/1 Georgia,'Times New Roman',serif;letter-spacing:-.055em;color:#000}
+.masthead em{font:italic clamp(15px,1.13vw,19px)/1.22 Georgia,'Times New Roman',serif;color:#000}
+#root>.masthead{position:fixed;z-index:4;top:0;left:0;height:110px;background:var(--ivory);border-bottom:1px solid var(--border)}
+#root>aside{top:110px}
+#root>main{padding-top:calc(110px + clamp(22px,2.1vw,40px))}
+dialog .masthead{padding:0 0 20px;border-bottom:1px solid var(--border);margin-bottom:20px}
+dialog .masthead strong{font-size:38px}
+dialog .masthead em{font-size:15px}
+.opening{display:grid;min-height:100dvh;place-content:center;text-align:center}
+@media(max-width:970px){
+ #root>.masthead{height:92px}
+ #root>main{padding-top:92px}
+ #root>aside{top:92px}
+ #root .mobile{padding:8px 0;margin-bottom:18px}
+ #root .mobile button{min-height:36px}
+}
+@media(max-height:650px){
+ #root>.masthead{height:78px}
+ #root>.masthead strong{font-size:35px}
+ #root>aside{top:78px}
+ #root>main{padding-top:94px}
+}
+@media print{
+ #root>.masthead{position:static;height:auto;padding-bottom:14px;background:white}
+ #root>main{padding-top:18px}
+}

@@ -1,0 +1,22 @@
+@media(max-width:720px){
+ #root .line{flex-wrap:wrap}
+ #root .line span{min-width:0;flex:1 1 55%;overflow-wrap:anywhere}
+ #root .line b{text-align:right;max-width:100%;overflow-wrap:anywhere}
+ #root .row{flex-wrap:wrap}
+ #root form.row input{flex:1 1 140px}
+ #root .actions button{min-height:44px}
+ #root dialog input,#root dialog select,#root section input,#root section select{font-size:16px}
+ #root .stats strong{font-size:clamp(17px,4.7vw,32px)}
+ #root h1{overflow-wrap:anywhere}
+ #root .budget .track{min-width:90%}
+}
+@media print{#root aside, #root .mobile, #root .actions{display:none}}
+dialog code{font-size:15px}
+dialog form button{min-height:36px}
+nav button, .switch{flex-shrink:0}
+#root .line>span{min-width:0}
+#root .line>b{flex-shrink:0}
+#root .line>span small{line-height:1.55}
+#root .line>span:only-child{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media print{.backups{display:none!important}}

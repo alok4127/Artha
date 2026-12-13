@@ -1,0 +1,13 @@
+**
+!server.mjs
+!security.mjs
+!write-auth.mjs
+!audit.mjs
+!audit-check.mjs
+!ops-backup.mjs
+!market.mjs
+!stocks.mjs
+!vault.mjs
+!dist/
+!dist/**
+!Dockerfile

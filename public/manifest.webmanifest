@@ -1,0 +1,17 @@
+{
+  "name": "Artha — Give your money a purpose.",
+  "short_name": "Artha",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F0",
+  "theme_color": "#0B1C30",
+  "icons": [
+    {
+      "src": "/artha.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}
