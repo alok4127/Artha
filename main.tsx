@@ -1,7 +1,7 @@
 import {GoalBands} from './GuideQuestions'
 import {SecurityCentre,VerifyFields,verifyAction} from './SecurityCentre'
 import {Enrollment} from './Enrollment'
-import {ShieldCheck} from 'lucide-react'
+import {ShieldCheck,ArrowDownLeft,PiggyBank} from 'lucide-react'
 import {Fraud} from './Fraud'
 import './security.css'
 import Portfolio from './Portfolio'
@@ -190,7 +190,8 @@ function App(){
  const rows=records(m),old=records(prev),t=totals(rows),last=totals(old),diff=t.savings-last.savings
  const costs=new Map(t.groups),goals=b.goals.map(g=>plan(g,m))
  const need=goals.reduce((n,g)=>n+g.monthly,0)
- const stats=<section className="stats">{(['income','expenses','savings'] as const).map(k=><div key={k}><span>{k}</span>
+ const stats=<section className="stats">{(['income','expenses','savings'] as const).map(k=><div key={k}><span>
+ {k==='income'?<ArrowDownLeft aria-hidden="true"/>:k==='expenses'?<ArrowUpRight aria-hidden="true"/>:<PiggyBank aria-hidden="true"/>}{k}</span>
  <strong className={k==='savings'&&t.savings<0?'loss':''}>{cash(t[k])}</strong>
  <small className={k==='savings'&&old.length&&diff?(diff>0?'gain':'loss'):''}>{!old.length?'No data for '+label(prev):k==='savings'?(diff>0?'↑ +':diff<0?'↓ −':'')+cash(Math.abs(diff))+' vs '+label(prev):cash(last[k])+' in '+label(prev)}</small></div>)}</section>
  const goalTable=<section className="goals"><div className="row"><h2>Savings goals</h2>{!page&&<button onClick={()=>navigate(3)}>View all <ArrowUpRight size={17}/></button>}</div>
