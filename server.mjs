@@ -174,14 +174,13 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
     }
     // Both credential types must unlock the account vault before a session is issued.
     const passwordKey=async()=>({key:await makeKey(password,salt)})
-    const credentials=new Map([
-     ['/api/login',passwordKey],['/api/register',passwordKey],
-     ['/api/reset',passwordKey],['/api/rotate',passwordKey],
-     ['/api/passkey-login',verifyLoginKey],
-    ])
-    const authenticate=credentials.get(url)
-    if(typeof authenticate!=='function')reject(403,'Unknown credential method.')
-    const {key,signIn}=await authenticate()
+    const routes=[
+     {paths:['/api/login','/api/register','/api/reset','/api/rotate'],authenticate:passwordKey},
+     {paths:['/api/passkey-login'],authenticate:verifyLoginKey},
+    ]
+    const route=routes.find(candidate=>candidate.paths.includes(url))
+    if(!route)reject(403,'Unknown credential method.')
+    const {key,signIn}=await route.authenticate()
     if(passLogin&&!signIn)reject(401,'A verified passkey is required.')
     const bundle=recovery(key)
     let state={},browser,alert=false
