@@ -180,7 +180,7 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
      ['/api/passkey-login',verifyLoginKey],
     ])
     const authenticate=credentials.get(url)
-    if(!authenticate)reject(403,'Unknown credential method.')
+    if(typeof authenticate!=='function')reject(403,'Unknown credential method.')
     const {key,signIn}=await authenticate()
     if(passLogin&&!signIn)reject(401,'A verified passkey is required.')
     const bundle=recovery(key)
