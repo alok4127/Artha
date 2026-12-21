@@ -44,6 +44,9 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build }}
           queries: security-extended
+          # Repeated analysis of one SHA cannot reserve its immutable TRAP key again.
+          # This small codebase can be fully extracted on every run.
+          trap-caching: false
       - name: Analyze and upload results
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
