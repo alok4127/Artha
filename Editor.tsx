@@ -11,7 +11,7 @@ export default function Editor({edit,book,month,close,save,testing,mode}:{mode:s
  const [offset,offsetTo]=useState(0)
  const [saving,busy]=useState(false)
  const dialog=useModal()
- const parser=useRef<Worker>()
+ const parser=useRef<Worker | undefined>(undefined)
  useEffect(()=>()=>parser.current?.terminate(),[])
  const [error,fail]=useState(''),[rows,preview]=useState<Entry[]>([]),[skip,skipped]=useState(0)
  const {kind,index=-1,key}=edit,tx=kind==='transaction'?book.entries[index]:undefined,g=kind==='goal'?book.goals[index]:undefined

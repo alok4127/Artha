@@ -9,7 +9,7 @@ export function GoalBands({b,m}:{b:Book,m:string}){
 }
 export function Coach({b,m}:{b:Book,m:string}){
  const [topic,choose]=useState<Topic>('budget'),[amount,set]=useState(''),[error,fail]=useState(''),[busy,wait]=useState(false)
- const request=useRef<AbortController>()
+ const request=useRef<AbortController | undefined>(undefined)
  const names=['Can I afford a purchase?','Goal deadlines','Largest expense','Portfolio mix','Flagged payments']
  // Check for an installed model only after the user asks to use it.
  const available=typeof browserModel()?.availability==='function'

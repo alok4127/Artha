@@ -12,7 +12,7 @@ import {insights} from './insights.ts'
 
 test('Approved Juniper and Linen offline build',()=>{
  const offline=readFileSync('Artha.html','utf8')
- assert.ok(offline.includes('className:"masthead"')&&offline.includes('Give your money a purpose.')&&offline.includes('Financial guide'))
+ assert.ok(/className:(["'`])masthead\1/.test(offline)&&offline.includes('Give your money a purpose.')&&offline.includes('Financial guide'))
  assert.match(offline,/Dark mode/)
  assert.match(offline,/#203f34/i)
  for(const [file,expected] of Object.entries({

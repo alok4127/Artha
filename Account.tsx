@@ -35,7 +35,7 @@ export async function loadPersonal():Promise<Pending>{
 }
 export function AccountForm({done,close,user}:{done:(user:Pending)=>void,close:()=>void,user?:Account}){
  const ref=useModal()
- const ceremony=useRef<AbortController>()
+ const ceremony=useRef<AbortController | undefined>(undefined)
  const [prompting,setPrompting]=useState(false)
  const [email,setEmail]=useState(user?.email||'')
  useEffect(()=>()=>ceremony.current?.abort(),[])

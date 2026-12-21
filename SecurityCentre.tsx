@@ -13,7 +13,7 @@ export function verifyAction(id:Account['id'],action:string,d:FormData,target?:s
  return api('security',{id,action,link,rekeyDigest:action==='rekey'?d.get('rekeyDigest'):undefined,next:d.get("next"),password:d.get('accountPassword'),otp:d.get('otp'),confirm:d.get('confirmDelete'),verification:d.get('verification'),target})
 }
 export function SecurityCentre({user,clear,rotate,backup,rekey,online,allowOnline,enrollment,onContinue}:{online:boolean,allowOnline:(b:boolean)=>void,user:Account,clear:(code?:string)=>void,rotate:()=>void,backup:()=>void,rekey:()=>void,enrollment?:boolean,onContinue?:()=>void}){
- const ceremony=useRef<AbortController>()
+ const ceremony=useRef<AbortController | undefined>(undefined)
  const [prompting,setPrompting]=useState(false)
  const title=useRef<HTMLHeadingElement>(null)
  const passkeyControl=useRef<HTMLButtonElement>(null)
