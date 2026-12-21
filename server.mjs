@@ -76,8 +76,14 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
  let inFlight=0
  const quotes=[]
  const dist=fileURLToPath(new URL('./dist/',import.meta.url))
- const assets=new Set(['/manifest.webmanifest','/artha.svg'])
- const isBundle=url=>/^\/assets\/(?:index-[a-zA-Z0-9_-]+\.(?:js|css)|csv-worker-[a-zA-Z0-9_-]+\.js)$/.test(url)&&readdirSync(join(dist,'assets')).includes(url.slice(8))
+ const assets=new Map([['/',join(dist,'index.html')],['/manifest.webmanifest',join(dist,'manifest.webmanifest')],['/artha.svg',join(dist,'artha.svg')]])
+ function assetPath(url){
+  if(assets.has(url))return assets.get(url)
+  if(!url.startsWith('/assets/'))return
+  for(const name of readdirSync(join(dist,'assets'))){
+   if(url==='/assets/'+name&&/^(?:index-[\w-]+\.(?:js|css)|csv-worker-[\w-]+\.js)$/.test(name))return join(dist,'assets',name)
+  }
+ }
  const server=createServer(async(req,res)=>{
   const url=req.url,method=req.method,host='127.0.0.1:'+req.socket.localPort
   const localName='localhost:'+req.socket.localPort
@@ -95,9 +101,10 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
   }
   try{
    if(req.headers.host!==new URL(base).host||method!=='GET'&&req.headers.origin!==base)reject(403,'Open Artha from its local launcher.')
-   if(method==='GET'&&(url==='/'||assets.has(url)||isBundle(url))){
+   const file=method==='GET'&&assetPath(url)
+   if(file){
     res.setHeader('Content-Type',(url==='/'?'text/html':url.endsWith('.svg')?'image/svg+xml':url.endsWith('.webmanifest')?'application/manifest+json':url.endsWith('.js')?'text/javascript':'text/css')+'; charset=utf-8')
-    return res.end(readFileSync(join(dist,url==='/'?'index.html':url)))
+    return res.end(readFileSync(file))
    }
    if(method==='GET'&&url==='/api/health'){const ok=checkWriteReadiness(db);return send({ready:ok},ok?200:503)}
    if(method==='GET'&&url==='/api/config')return send({publisher:env.KITE_PUBLISHER_ID||'',hosted:!!origin,strictProtection:strict})
@@ -155,16 +162,18 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
     const row=db.prepare('SELECT * FROM accounts WHERE email=?').get(email)
     throttleAccount(row)
     const salt=reset?randomBytes(16):row?.salt||randomBytes(16)
-    let key,signIn
-    if(passLogin){
+    async function verifyLoginKey(){
      const pending=await challenges.take('login/'+email)
      try{
       const stored=JSON.parse(row.loginKey)
       stored.counter=await verifyPasskey(pending,base,email,payload,stored)
-      key=Buffer.from(unseal(Buffer.from(stored.wrapped,'base64'),wrappingKey(payload)),'hex')
-      signIn=stored
+      const key=Buffer.from(unseal(Buffer.from(stored.wrapped,'base64'),wrappingKey(payload)),'hex')
+      if(key.length!==32)throw Error()
+      return {key,signIn:stored}
      }catch{fail(row);reject(401,'Passkey verification failed. Start again or use your account password.')}
-    }else key=await makeKey(password,salt)
+    }
+    // Both credential types must unlock the account vault before a session is issued.
+    const {key,signIn}=passLogin?await verifyLoginKey():{key:await makeKey(password,salt)}
     const bundle=recovery(key)
     let state={},browser,alert=false
     async function logAccess(current,oldKey){

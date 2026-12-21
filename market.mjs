@@ -9,7 +9,9 @@ export async function market(path,request=fetch){
  if(cached&&Date.now()-cached.time<300000)return cached
  try{
   async function load(source){
-   const res=await request(source,{signal:AbortSignal.timeout(5500),redirect:'error',headers:{Accept:'application/json'}})
+   const endpoint=new URL(source)
+   if(endpoint.origin!=='https://api.mfapi.in'||!endpoint.pathname.startsWith('/mf/'))throw Error()
+   const res=await request(endpoint.href,{signal:AbortSignal.timeout(5500),redirect:'error',headers:{Accept:'application/json'}})
    if(!res.ok)throw Error()
    const data=await res.json()
    if(!search&&!data?.data?.length)throw Error()

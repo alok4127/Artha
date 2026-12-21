@@ -2,6 +2,7 @@ import {parseCSV,type Entry} from './ledger'
 // Dedicated client worker: only the selected CSV bytes enter, only validated rows or a controlled error leave.
 const scope=globalThis as unknown as {onmessage:(e:MessageEvent<ArrayBuffer>)=>void,postMessage:(value:{entries:Entry[]}|{error:string})=>void}
 scope.onmessage=e=>{
+ if(e.origin && e.origin!==globalThis.location.origin)return
  try{
   if(!(e.data instanceof ArrayBuffer)||!e.data.byteLength||e.data.byteLength>5000000)throw Error('Choose a non-empty CSV under 5 MB.')
   let text:string

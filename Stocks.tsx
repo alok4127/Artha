@@ -36,7 +36,7 @@ export function Stocks({id,signed,pickAsset}:{pickAsset:PickAsset,id?:number|str
  {q?<><div className="line"><b>₹{q.price.toFixed(2)}</b><span>Change ₹{q.change.toFixed(2)}</span></div>
  <p>Open ₹{q.open.toFixed(2)} · High ₹{q.high.toFixed(2)} · Low ₹{q.low.toFixed(2)} · Volume {q.volume.toLocaleString('en-IN')}</p>
  <small>Upstox · Last trade {new Date(q.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST · {Date.now()-q.time>60000?'Older trade or market closed':'Refreshes every 15 seconds'}</small></>:<p role="status">{signed?error||'Checking quote…':'Open your online records for configured Upstox quotes. Offline, private and sample views have no live feed.'}</p>}
- <div className="sources"><a href={'https://www.nseindia.com/get-quotes/equity?symbol='+symbol} target="_blank" rel="noreferrer">Check {symbol} on NSE ↗</a></div>
+ <div className="sources"><a href={'https://www.nseindia.com/get-quotes/equity?symbol='+encodeURIComponent(symbol)} target="_blank" rel="noreferrer">Check {symbol} on NSE ↗</a></div>
  <div className="tradeActions"><button className="primary" onClick={()=>pickAsset(asset,'buy')}>Record purchase</button><button className="outline" onClick={()=>pickAsset(asset,'sell')}>Record sale</button>{q&&<button onClick={()=>pickAsset(asset,'price')}>Use quote</button>}</div>
  {side&&<><div className="fields"><label>Shares<input type="number" min="1" step="1" max="100000" value={qty} onChange={e=>count(e.target.value)}/></label>
  <label>Limit price (₹)<input type="number" min="0.01" step="0.01" value={price} onChange={e=>limit(e.target.value)}/></label></div>

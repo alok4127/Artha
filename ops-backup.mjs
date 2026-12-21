@@ -1,7 +1,7 @@
 // Offline operator snapshot for the small SQLite deployment. Never creates a plaintext staging copy.
 import {DatabaseSync} from 'node:sqlite'
 import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto'
-import {existsSync,readFileSync,writeFileSync,statSync,readdirSync,realpathSync,renameSync,unlinkSync} from 'node:fs'
+import {openSync,closeSync,fstatSync,existsSync,readFileSync,writeFileSync,statSync,readdirSync,realpathSync,renameSync,unlinkSync} from 'node:fs'
 import {isAbsolute,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 const magic=Buffer.from('Artha-DB-v1\0'),max=256*1024*1024
@@ -88,8 +88,13 @@ export function scheduleBackups(db,file,env,report=console.error){
 }
 export function restoreFile(source,target,secret){
  distinctPaths(source,target)
- if(statSync(source).size>max+magic.length+28)throw Error('Snapshot exceeds size limit.')
- const raw=decryptSnapshot(readFileSync(source),secret)
+ const fd=openSync(source,'r')
+ let raw
+ try{
+  const info=fstatSync(fd)
+  if(!info.isFile()||info.size>max+magic.length+28)throw Error('Snapshot exceeds size limit.')
+  raw=decryptSnapshot(readFileSync(fd),secret)
+ }finally{closeSync(fd)}
  try{writeFileSync(target,raw,{flag:'wx',mode:0o600,flush:true})}finally{raw.fill(0)}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
