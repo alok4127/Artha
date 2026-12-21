@@ -20,7 +20,7 @@ test('Goal split separates overdue, 24 months and 25 months',()=>{
 test('Question routing accepts only a closed topic set, never raw model output',async()=>{
  const signal=new AbortController().signal
  let output='goals',calls=0,closed=0
- const model={availability:async()=>'available',create:async()=>({prompt:async q=>{calls++;assert.ok(!q.includes('Monthly salary'));return output},destroy(){closed++}})}
+ const model={availability:async options=>{assert.deepEqual(options.expectedOutputs,[{type:'text',languages:['en']}]);return 'available'},create:async({expectedOutputs})=>({prompt:async q=>{calls++;assert.equal(expectedOutputs[0].languages[0],'en');assert.ok(!q.includes('Monthly salary'));return output},destroy(){closed++}})}
  assert.equal(await interpret('Plan my goals',model,signal),'goals')
  output='execute order'
  await assert.rejects(interpret('Tell me about purchases',model,signal))

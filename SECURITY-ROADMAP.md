@@ -1,5 +1,22 @@
 # Artha — security baseline and release gates
 
+## Current local review
+
+- [GitHub lists the source repository as public](https://github.com/alok4127/Artha). No access settings were changed. The repository includes the main source, lockfile and CI workflow. Local preflight verifies the Git root and registry integrity entries. It does not establish branch protection, a clean install, dependency safety or production readiness.
+- The sample statement action is separate from the private file picker. It replaces only the in-memory demonstration. Uploaded statements require a private vault and explicit preview confirmation. A sample view can be displayed while a private session is active. Sign out to end the session.
+- Print confirmation opens as a modal. Unmounted forms stop pending backup downloads, restore submissions and print requests before the next client action. Work already sent to a backend may complete. Browser print commands and compromised clients remain outside this protection.
+- Use only synthetic fixtures. Local tests include account and standalone flows, an in-memory session timeout, encrypted backup restoration and a packaged Worker simulation. Hardware passkeys, real email, production storage, offsite recovery, native devices and independent assessment remain open.
+
+### Local safeguards and verification
+
+- Both account backends bind current-client vault passphrase changes to a session, record version and SHA-256 digest covering the account and proposed encrypted envelope. The grant expires after 60 seconds and a successful write clears it. Strict mode requires this digest. Development mode still permits older local clients without the digest, with session, time and version checks. This does not establish durable rollback protection or bind ordinary edits and restores to a trusted history.
+- The standalone edition checks the original serialized revision on unlock and before saving. Web Locks serialize cooperating writers when supported. In other browsers, simultaneous writes can still race. Storage notifications and page hiding clear the private view. The application cannot guarantee memory erasure or prevent operating system screenshots.
+- Private print styles hide the ledger outside the confirmed action. Client checks supplement server verification. Print interception in tests verifies the application path only. Backup export rejects invalid or oversized books before producing files.
+- Account requests have bounded waits. Session teardown cancels pending client requests. A lost write acknowledgement triggers a read to compare account, next version and every encrypted field before reporting success. A request already received by a service can still complete.
+- Local verification used synthetic fixtures only. The full suite passed 112 checks with one skipped historical reference. Chrome covered all eight sample views at six widths, 26 axe-core scans of selected states, keyboard navigation, two standalone tabs, synthetic account import, a simulated page-hide event and an idle deadline. The print call was intercepted. Manual screen-reader testing, physical devices, native print dialogs, actual browser cache restoration and production infrastructure remain unverified.
+
+The following release checkpoints record earlier conditions. Their test counts, lockfile status and checkout notes are historical.
+
 ## Implementation checkpoint — security release 7
 
 - Both backends have independently keyed redacted audit events with attempt/result correlation, a separate sink, HMAC integrity validation and a checker for invalid/duplicate/unpaired entries and recent denied actions. Production refuses to start/serve account APIs without audit configuration. A failed pre-operation audit write blocks the action; a failure after mutation returns an uncertain outcome without credentials. Local JSONL and simulated R2 conditional object writes are tested; whole-event deletion, independent WORM retention, key rotation, log shipping, external alerts and live bucket security remain open. No raw financial data is logged.
@@ -27,36 +44,36 @@ Audit date: 2026-12-13. Product tagline: **Give your money a purpose.**
 
 Private development with synthetic data only. Do not enable public registration, real bank data, remote financial AI or live order execution until the relevant release gates pass. No system can promise zero risk. Preserve the existing design and browser-side vault encryption.
 
-## Evidence collected
+## Historical evidence collected on 13 December 2026
 
 - Inspected React/TypeScript sources, `secure.ts`, `device.ts`, `backup.ts`, `security.mjs`, `server.mjs`, `vault.mjs`, `ledger.ts`, `validate.mjs`, `Unlock.tsx`, `main.tsx`, `SecurityCentre.tsx`, hosted Worker source, tests and deployment configuration.
 - Node 24.16.0 / npm 11.13.0: 69 tests passed, zero failures, cancellations or skips. TypeScript and production build passed; packaged Worker and approved design checks passed. `git -C hosted diff --check` passed, with line-ending warnings only. Hosted repository remained clean. Parent directory is not a Git repository.
 - Tests exercise synthetic ledgers and in-memory/simulated storage, not live R2 or an existing financial database. Real email delivery, physical authenticators, deployment access policy, live TLS, backups, IAM, monitoring and penetration testing were not verified.
 - Independent synthetic probes against both local in-memory Node and packaged Worker fixtures confirmed: unverified accounts without MFA can save; correctly shaped tampered ciphertext is accepted by the backend but rejected by authenticated decryption; old ciphertext with the current API version can be written again. The last two are integrity/availability risks, not evidence of readable data leaking.
 
-## Controls inventory
+## Controls inventory with subsequent updates
 
 | Control | Evidence / status | Work remaining |
 | --- | --- | --- |
 | Browser encryption | Tested AES-256-GCM; v2 random record DEK, wrapped by a PBKDF2-SHA256 600k-iteration passphrase-derived key; account/purpose AAD | Independent crypto review, password independence, migration and rollback protection, signed writes, native storage |
 | Server encryption | Node scrypt + GCM; Worker password-based PBKDF2 chain and GCM; recovery wraps account key | Separate identity from data encryption, approved managed KMS, versioned key lifecycle; do not give server KMS ability to unwrap the customer vault |
-| Identity | Optional email challenge; mocked delivery only; initial account password 12 characters | Verified-email onboarding, anti-squatting and enumeration controls, reputable OIDC identity provider, Argon2id or approved password verifier, compromised-password screening |
-| MFA | Tested TOTP and single-use recovery codes, replay/conflict checks | Mandatory enrollment and phishing-resistant login; hardened factor changes and recovery |
+| Identity | Verified email required in strict mode, mocked delivery, 15-character minimum for new passwords | Verified-email onboarding, anti-squatting and enumeration controls, reputable OIDC identity provider, Argon2id or approved password verifier, compromised-password screening |
+| MFA | Tested TOTP and single-use recovery codes, replay/conflict checks | Strict enrollment implemented, phishing-resistant login outstanding; hardened factor changes and recovery |
 | Passkeys | WebAuthn PRF vault shortcut after sign-in; mock PRF tests | Real server-verified WebAuthn registration/assertion with one-time challenges, origin/RP ID, signature and user verification; physical device tests |
 | Sessions | Cookie flags, 5-minute idle, 8-hour absolute, up to 8 active sessions, revocation tests | Distributed session/risk controls, token rotation and reuse detection for native, cookie prefix consistency, test logout failures and asynchronous UI lock races |
 | Tenant ownership | Session-derived ID, parameterized SQL, cross-account denial and conditional writes tested | Random stable subject IDs; PostgreSQL RLS under non-owner roles; authorization across every job, API and object |
-| Import | Client-side 5 MB limit, strict UTF-8, parser bounds, formula/control-label rejection, preview, duplicates | Fuzzing, worker isolation, data minimization and spreadsheet export safety, legacy data migration, schema allowlists and lower-memory tests |
+| Import | Client-side 5 MB limit, strict UTF-8, parser bounds, formula/control-label rejection, preview, duplicates | Fuzzing, independent review of served worker isolation, data minimization and spreadsheet export safety, legacy data migration, schema allowlists and lower-memory tests |
 | Security Centre | MFA, password/recovery, vault passkey, session list/revoke, recent events, backup, privacy and delete flows | Verified login passkeys, trusted devices, consent lifecycle, privacy rights, accurate security state and alerts |
 | Audit/risk | Recent 50 encrypted events, browser labels and failed attempt warnings | Independent append-only structured audit; alert delivery, distributed rate limiting and risk escalation, safe retention and tamper resistance |
 | Export/restore | Password/MFA prompts in UI; export/restore authorization events, encrypted backup tests | Vault-authorized writes, binding restore authorization to specific change, prevention of rollback, backup lifecycle tests |
 | Transport/API | Origin checks, CSP, no-store, HSTS/Secure hosted cookies, body bounds, fixed quote providers | Verify deployed TLS/headers, WAF/DDoS, multi-instance limits, CSP tightening, credentials/egress policy, negative testing |
 | AI | Local rules; market queries separate from ledger; opt-in network lookups | No remote AI by default; restricted explicit consent and minimized aggregates, injection and cross-user tests before any remote inference |
 | Backup/deletion | Encrypted client backup roundtrip, active-row deletion/tombstone | Production scheduled encrypted backups, restore drill, recovery and deletion propagation incl. snapshots/logs, defined RPO/RTO |
-| Supply chain | Pinned direct dependencies, non-root/read-only Docker settings, local build tests | Lockfile, reproducible installs, protected Git/CI, SBOM and secret/SCA/container scans, signed releases; no production secrets in source |
+| Supply chain | Pinned direct dependencies, registry lockfile, non-root/read-only Docker settings, local build tests | Clean reproducible installs, protected Git/CI, SBOM and secret/SCA/container scans, signed releases; no production secrets in source |
 
 ## P0: Before real data is used
 
-1. Establish private version control for full sources (not merely generated hosted assets), lock dependencies, enforce CI and protected release approval. Verify development, staging and production isolation. Use synthetic fixtures only.
+1. Review source exposure, enforce CI and protected release approval, and verify clean installs from the lockfile. Verify development, staging and production isolation. Use synthetic fixtures only.
 2. Require verified email and MFA before any financial write or account export in a public environment; use independently reviewed OIDC/WebAuthn and recovery. Maintain local/offline development policy separately. Enrollment, recovery and reauthentication must resist bypass, replay and concurrent requests. Never treat email verification as KYC.
 3. Preserve client vault encryption. Require separate strong credentials at setup; retire plaintext legacy book reads after a controlled migration. Bind vault writes to an independently generated vault-authorized signing key and expected version/content digest; verify server-side. Do not claim this prevents deletion by a fully compromised storage administrator. Keep independently protected backups and test rollback recovery. Scope short-lived step-up grants to specific sensitive operations and digests; never claim an unlocked malicious client cannot copy displayed data.
 4. Enforce session/device controls and distributed risk limits: account, network and global abuse limits, expiry, revocation, fresh-factor checks, alerting, bounded work. Mobile uses short-lived audience-restricted access tokens, rotation and reuse detection; web keeps opaque HttpOnly cookies/BFF. Do not store tokens in browser localStorage or mobile AsyncStorage.
@@ -98,4 +115,4 @@ Implemented in the React/Node/Worker source: keyboard-accessible mobile navigati
 
 Node readiness checks perform a rolled-back database write; Worker readiness performs a conditional write and verifies its readback at a non-account key. The endpoints expose only readiness. These probes do not attest to every infrastructure dependency. Optional Node scheduled backups use the existing AES-GCM snapshot format, a separate 256-bit key, a dedicated directory, a 60–1440 minute interval, and a 30-snapshot cap; errors are reported, not hidden. No automatic deletion of independent backups is performed. Configure `ARTHA_BACKUP_DIR`, `ARTHA_BACKUP_KEY`, and optionally `ARTHA_BACKUP_INTERVAL_MINUTES`; never put keys in source control. Enable new-browser email delivery explicitly with `ARTHA_SECURITY_ALERTS=true` and verified mail configuration. Live deployment, monitoring and email delivery remain pending.
 
-Public release blockers remain: verified server-side passkey login (the existing vault PRF shortcut is not login), actual hardware and recovery testing, managed metadata keys and tested rotation, PostgreSQL RLS and multi-instance authorization, independent penetration testing, actual private staging infrastructure, encrypted offsite backups and deletion reconciliation, monitored incident response, legal/regulated partner approvals and app-store readiness. No real customer records or remote AI were used. The existing private repository and CI do not constitute approval to deploy publicly.
+Public release blockers remain: verified server-side passkey login (the existing vault PRF shortcut is not login), actual hardware and recovery testing, managed metadata keys and tested rotation, PostgreSQL RLS and multi-instance authorization, independent penetration testing, actual private staging infrastructure, encrypted offsite backups and deletion reconciliation, monitored incident response, legal/regulated partner approvals and app-store readiness. No real customer records or remote AI were used. The source repository and CI do not constitute approval to deploy publicly.

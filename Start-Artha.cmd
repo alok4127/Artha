@@ -9,13 +9,24 @@ if errorlevel 1 (
 )
 set "ARTHA_ORIGIN="
 set "PORT=5199"
-if not exist dist\index.html (
-  if not exist node_modules\vite\bin\vite.js call npm.cmd install
-  call npm.cmd run build
-  if errorlevel 1 (
-    pause
-    exit /b 1
-  )
-)
+if /i "%~1"=="--build-only" goto build
+if /i "%~1"=="--rebuild" goto build
+if exist dist\index.html if exist dist\passkeys.mjs goto start
+:build
+if not exist node_modules\vite\bin\vite.js goto install
+if exist node_modules\@simplewebauthn\server\package.json goto compile
+:install
+call npm.cmd install --no-audit --no-fund
+if errorlevel 1 goto failed
+:compile
+call npm.cmd run build
+if errorlevel 1 goto failed
+:start
+if /i "%~1"=="--build-only" exit /b 0
 node server.mjs --open
-if errorlevel 1 pause
+if errorlevel 1 goto failed
+exit /b 0
+:failed
+echo Artha could not start. Check the message above and retry.
+pause
+exit /b 1

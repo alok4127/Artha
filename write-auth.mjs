@@ -8,6 +8,27 @@ const decode=(value,length)=>{
 }
 const encode=raw=>btoa(String.fromCharCode(...new Uint8Array(raw)))
 const message=(id,version,book)=>text.encode(JSON.stringify(['artha-write-v1',String(id),version,book.format,book.salt,book.iv,book.data,book.wrapIV??null,book.wrapped??null]))
+// Authorize one specific replacement envelope. Never send the vault passphrase to the server.
+export async function rekeyDigest(id,version,book){
+ return encode(await crypto.subtle.digest('SHA-256',message(id,version,book)))
+}
+export function rekeyGrant(payload,version,strict){
+ const digest=payload.rekeyDigest
+ // A development-only compatibility path supports the previous local account client.
+ if(strict||digest!==undefined){
+  try{decode(digest,32)}catch{throw Object.assign(Error('Reload Artha and verify the vault change again.'),{status:400})}
+ }
+ return {version,digest,until:Date.now()+60000}
+}
+export async function requireRekey(session,payload,strict){
+ const grant=session.rekey
+ const digest=await rekeyDigest(payload.id,payload.version,payload.book)
+ if(!grant||grant!==session.rekey||grant.version!==payload.version||!(grant.until>Date.now())||
+    ((strict||grant.digest!==undefined)&&grant.digest!==digest)){
+  throw Object.assign(Error('Verify your identity for this vault change.'),{status:403})
+ }
+}
+
 export async function createWriteKey(){
  const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify'])
  return {publicKey:encode(await crypto.subtle.exportKey('raw',pair.publicKey)),privateKey:pair.privateKey}

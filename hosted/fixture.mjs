@@ -20,5 +20,5 @@ export function setup(overrides={}){
   assert.equal(res.status,expected,json.error)
   return {...json,cookie:res.headers.get('set-cookie')?.split(';')[0],cookies:res.headers.getSetCookie().map(x=>x.split(';')[0])}
  }
- return {db,api}
+ return {db,api,env}
 }

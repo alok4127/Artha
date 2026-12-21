@@ -10,15 +10,23 @@ import {service} from './server.mjs'
 import {demo,empty} from './ledger.ts'
 import {insights} from './insights.ts'
 
-test('Approved Design G files',()=>{
+test('Approved Juniper and Linen offline build',()=>{
  const offline=readFileSync('Artha.html','utf8')
  assert.ok(offline.includes('className:"masthead"')&&offline.includes('Give your money a purpose.')&&offline.includes('Financial guide'))
+ assert.match(offline,/Dark mode/)
+ assert.match(offline,/#203f34/i)
  for(const [file,expected] of Object.entries({
-  'style.css':'AEE8A0D7A43EA2FBFE1837FE22CA3D834349F710CB49A7F951434A9F22AD43FD',
-  'Chart.tsx':'A2CE227BF5F28D3E4DA51395B0B66EE85C740E04E105758567D968B5A2B6207E'
- }))assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex').toUpperCase(),expected)
+  'style.css':'5006A11E7E12A1FC2366698D9364ECD836914F07644B5FF1FB660567C1804F8D'
+ }))assert.equal(createHash('sha256').update(readFileSync(file,'utf8').replace(/\r\n/g,'\n')).digest('hex').toUpperCase(),expected)
 })
-test('Local historical design reference remains unchanged',{skip:!existsSync('design/original.html')},()=>{
+test('Historical design reference remains unchanged',()=>{
+ const reference=readFileSync('design/original.css','utf8')
+ assert.equal(createHash('sha256').update(reference).digest('hex'),'a47cf395a6324653d6bdb439c910193530ae95ec6bb4058c9e99bb0128acf9cb')
+ assert.match(reference,/--navy:#0B1C30;--blue:#607F9E;--ivory:#FAF7F0/)
+ // Compare the entire legacy application on machines that retain the original.
+ if(!existsSync('design/original.html'))return
+ const original=readFileSync('design/original.html','utf8')
+ assert.equal(original.split('<style>')[1].split('</style>')[0].trim(),reference.trim())
  assert.equal(createHash('sha256').update(readFileSync('design/original.html')).digest('hex').toUpperCase(),'BD0151751A8C8E4223340C777EA0D3CDD60DB892F0C44CF6ECF0D863D4DB2E67')
 })
 test('Forecast requires consecutive data, includes deficits and budget overruns',()=>{

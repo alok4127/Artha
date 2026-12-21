@@ -2,8 +2,10 @@
 const auditEncoder=new TextEncoder()
 const auditHex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('')
 const auditBytes=hex=>Uint8Array.from(hex.match(/../g),x=>parseInt(x,16))
-const auditActions=new Set(['device','unlink','password','spares','setup','enable','disable','revoke','others','email','verify','delete','rekey','export','restore','broker','print'])
+const auditActions=new Set(['passkey-add','passkey-remove','device','unlink','password','spares','setup','enable','disable','revoke','others','email','verify','delete','rekey','export','restore','broker','print'])
 export function auditOperation(path,method,action){
+ if(method==='POST'&&path==='/api/passkey-options')return 'passkey.options'
+ if(method==='POST'&&path==='/api/passkey-login')return 'passkey.login'
  if(method==='POST'&&['/api/register','/api/login','/api/reset','/api/rotate','/api/logout'].includes(path))return path.slice(5)
  if(path==='/api/security'&&method==='POST')return 'security.'+(auditActions.has(action)?action:'unknown')
  if(path==='/api/book'&&['GET','PUT'].includes(method))return method==='GET'?'vault.read':'vault.write'

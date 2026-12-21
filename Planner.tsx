@@ -31,8 +31,8 @@ export function Planner({b,m}:{b:Book,m:string}){
 }
 export function Recurring({b,m}:{b:Book,m:string}){
  const items=recurring(b,m)
- if(!items.length)return null
+ if(!items.length)return <section><h2>Recurring spending</h2><p>No matching debits across all three months through {periodName(m)}. Artha compares monthly totals for the same description.</p></section>
  return <section><h2>Recurring spending</h2>
- <p>These descriptions appeared in all three months through {periodName(m)}. Review the average monthly amounts for expenses you might want to change.</p>
+ <p>These descriptions appeared in all three months through {periodName(m)}. These are monthly averages, not confirmed subscriptions. They are already included in expenses.</p>
  {items.map(item=><div key={item.name} className="line"><span>{item.name}</span><b>{cash(item.average)}</b></div>)}</section>
 }

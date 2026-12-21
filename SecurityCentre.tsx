@@ -1,27 +1,50 @@
+import {supportsPasskeys,useCredential,passkeyError} from './passkey-client'
+import {scrollToStart} from './navigation'
 import {available,createDevice,type DeviceLink} from './device'
-import {useEffect,useState} from 'react'
+import {useEffect,useState,useRef} from 'react'
 import {api,type Account} from './Account'
-type Status={required:boolean,auditConfigured:boolean,deviceLinked:boolean,mfa:boolean,mail:boolean,verified:boolean,remaining:number,sessions:{handle:string,current:boolean,device:string,created:number,expires:number}[],events:{action:string,time:number,device:string}[]}
+type Status={passkey:boolean,required:boolean,auditConfigured:boolean,deviceLinked:boolean,mfa:boolean,mail:boolean,verified:boolean,remaining:number,sessions:{handle:string,current:boolean,device:string,created:number,expires:number}[],events:{action:string,time:number,device:string}[]}
 const stamp=(time:number)=>new Date(time).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})
 export function VerifyFields({required=false}:{required?:boolean}){
  return <><label>Current account password<input type="password" name="accountPassword" autoComplete="current-password" required maxLength={256}/></label>
- <label>Authenticator or MFA recovery code{required?'':' (if enabled)'}<input type="password" autoComplete="one-time-code" name="otp" required={required} maxLength={24} placeholder="Use a new code each time"/></label></>
+ <label>Authenticator or MFA recovery code{required?'':' (if enabled)'}<input type="password" autoComplete="one-time-code" name="otp" required={required} maxLength={24} placeholder="Fresh code or spare code"/></label></>
 }
 export function verifyAction(id:Account['id'],action:string,d:FormData,target?:string,link?:DeviceLink){
- return api('security',{id,action,link,next:d.get("next"),password:d.get('accountPassword'),otp:d.get('otp'),confirm:d.get('confirmDelete'),verification:d.get('verification'),target})
+ return api('security',{id,action,link,rekeyDigest:action==='rekey'?d.get('rekeyDigest'):undefined,next:d.get("next"),password:d.get('accountPassword'),otp:d.get('otp'),confirm:d.get('confirmDelete'),verification:d.get('verification'),target})
 }
 export function SecurityCentre({user,clear,rotate,backup,rekey,online,allowOnline,enrollment,onContinue}:{online:boolean,allowOnline:(b:boolean)=>void,user:Account,clear:(code?:string)=>void,rotate:()=>void,backup:()=>void,rekey:()=>void,enrollment?:boolean,onContinue?:()=>void}){
+ const ceremony=useRef<AbortController>()
+ const [prompting,setPrompting]=useState(false)
+ const title=useRef<HTMLHeadingElement>(null)
+ const passkeyControl=useRef<HTMLButtonElement>(null)
+ const passkeyErrorMessage=useRef<HTMLParagraphElement>(null)
+ const returnToPasskey=useRef(false)
  const [s,show]=useState<Status>(),[error,fail]=useState(''),[message,say]=useState(''),[busy,wait]=useState(false)
  const [action,set]=useState(''),[target,pick]=useState(''),[seed,setup]=useState(''),[codes,list]=useState<string[]>([])
  async function load(){
   try{show(await api('security'))}catch(e){fail((e as Error).message)}
  }
- useEffect(()=>{load()},[])
- function choose(name:string,handle=''){set(name);pick(handle);setup('');say('');fail('');window.scrollTo(0,0)}
- const names:Record<string,string>={device:'Link device PIN / biometric unlock',unlink:'Remove vault passkey',password:'Change account password',spares:'Replace MFA recovery codes',setup:s?.mfa?'Replace authenticator':'Set up authenticator',enable:'Confirm authenticator',disable:'Disable authenticator',revoke:'Revoke session',others:'Sign out other sessions',email:'Send verification email',verify:'Verify email',delete:'Delete account'}
- if(codes.length)return <section className="protection"><h2>Save your MFA recovery codes</h2><p>Each replaces one authenticator code. Save them offline now, separate from your password. You cannot view them again. Your password reset code is separate.</p>
+ useEffect(()=>{load();return ()=>ceremony.current?.abort()},[])
+ useEffect(()=>{
+  if(action||codes.length)title.current?.focus({preventScroll:true})
+  else if(returnToPasskey.current){
+   returnToPasskey.current=false
+   passkeyControl.current?.focus()
+  }
+ },[action,codes.length])
+ useEffect(()=>{
+  if(action==='passkey-add'||action==='passkey-remove'){
+   returnToPasskey.current=true
+   if(error&&!busy)passkeyErrorMessage.current?.focus()
+  }
+ },[action,error,busy])
+ function choose(name:string,handle=''){set(name);pick(handle);setup('');say('');fail('');scrollToStart()}
+ const names:Record<string,string>={'passkey-add':'Add sign-in passkey','passkey-remove':'Remove sign-in passkey',device:'Link device PIN / biometric unlock',unlink:'Remove vault passkey',password:'Change account password',spares:'Replace MFA recovery codes',setup:s?.mfa?'Replace authenticator':'Set up authenticator',enable:'Confirm authenticator',disable:'Disable authenticator',revoke:'Revoke session',others:'Sign out other sessions',email:'Send verification email',verify:'Verify email',delete:'Delete account'}
+ if(codes.length)return <section className="protection"><h2 tabIndex={-1} ref={title}>Save your MFA recovery codes</h2><p>Each replaces one authenticator code. Save them offline now, separate from your password. You cannot view them again. Your password reset code is separate.</p>
  {codes.map(code=><code key={code}>{code}</code>)}<button className="primary" onClick={()=>list([])}>I saved my codes</button></section>
- if(action)return <section className="protection"><h2>{names[action]}</h2>
+ if(action)return <section className="protection"><h2 tabIndex={-1} ref={title}>{names[action]}</h2>
+ {action==='passkey-add'&&<p>Confirm your password and any enabled second factor. Your device will ask you to create a passkey and then verify it. Choose a passkey with PRF support. Other sessions will end.</p>}
+ {action==='passkey-remove'&&<p>Future sign-ins will require your password. This ends other sessions. You can delete the saved passkey separately in your device settings.</p>}
  {seed&&<><p>In your authenticator, add a time-based key named Artha using this secret. Enter the six digits it generates within ten minutes. Never share the key.</p><code>{seed}</code></>}
  {action==='setup'&&<p>Have an authenticator app ready. {s?.mfa?'Your existing authenticator remains active until you confirm the new one.':'Enabling MFA requires a fresh authenticator code.'} Other sessions will end and you will receive six single-use backup codes.</p>}
  {action==='disable'&&<p>This removes your second factor, invalidates its spare codes and signs out all other sessions.</p>}
@@ -38,7 +61,18 @@ export function SecurityCentre({user,clear,rotate,backup,rekey,online,allowOnlin
     link=await createDevice(user.id,current.book,String(d.get('vaultPassword')))
     if(!f.isConnected)return
    }
-   const r=await verifyAction(user.id,action,d,target,link)
+   let r
+   if(action==='passkey-add'){
+    ceremony.current=new AbortController()
+    const options=await api('passkey-options',{action:'enroll'})
+    setPrompting(true)
+    const signed=await useCredential(options,user.email,ceremony.current.signal)
+    if(!f.isConnected)return
+    ceremony.current.signal.throwIfAborted()
+    setPrompting(false)
+    r=await api('security',{id:user.id,action,password:d.get('accountPassword'),otp:d.get('otp'),...signed})
+   }else r=await verifyAction(user.id,action,d,target,link)
+   if(!f.isConnected)return
    f.reset()
    if(r.code){clear(r.code);return}
    if(r.removed||r.remove){clear();return}
@@ -46,15 +80,19 @@ export function SecurityCentre({user,clear,rotate,backup,rekey,online,allowOnlin
    if(action==='email'){set('verify');return}
    if(r.codes)list(r.codes)
    choose('');say('Security settings updated.');await load()
-  }catch(err){fail((err as Error).message)}finally{wait(false)}
+  }catch(err){
+   if(action==='passkey-add'||action==='passkey-remove')f.reset()
+   fail(action==='passkey-add'?passkeyError(err):(err as Error).message)
+  }finally{ceremony.current=undefined;setPrompting(false);wait(false)}
  }}>
  {action==='device'&&<><p>After account sign-in, a supported passkey can unlock your vault using your device's PIN or biometrics. Your operating system controls PIN length and retry limits. Artha never receives the PIN, fingerprint or face data. Keep your strong vault passphrase as a fallback. Other sessions will end.</p><label>Vault passphrase<input name="vaultPassword" type="password" autoComplete="off" required minLength={15} maxLength={256}/></label></>}
  {action==='unlink'&&<p>Other sessions will end. Future unlocks require your passphrase. Remove the saved passkey separately in your device settings. Change your vault passphrase if you suspect compromise.</p>}
  {action==='verify'&&<label>Email verification code<input name="verification" required maxLength={16}/></label>}
  <VerifyFields required={!!s?.mfa||action==='enable'}/>
- {action==='password'&&<><p>All sessions will end, including this one. Save the replacement recovery code. Your vault passphrase stays the same. A linked vault passkey will be removed.</p><label>New account password<input name="next" type="password" minLength={15} maxLength={256} autoComplete="new-password" required/></label><label>Confirm new password<input name="repeat" type="password" autoComplete="new-password" required/></label></>}
+ {action==='password'&&<><p>All sessions will end, including this one. Save the replacement recovery code. Your vault passphrase stays the same. Any sign-in passkey and device unlock link will be removed.</p><label>New account password<input name="next" type="password" minLength={15} maxLength={256} autoComplete="new-password" required/></label><label>Confirm new password<input name="repeat" type="password" autoComplete="new-password" required/></label></>}
  {action==='delete'&&<label>Type DELETE to confirm<input name="confirmDelete" required pattern="DELETE"/></label>}
- {error&&<p role="alert">{error}</p>}
+ {error&&<p ref={passkeyErrorMessage} tabIndex={-1} role="alert">{error}</p>}
+ {prompting&&<><div role="status">Follow the prompts on your device.</div><button type="button" onClick={()=>ceremony.current?.abort()}>Cancel passkey request</button></>}
  <div className="row"><button type="button" disabled={busy} onClick={()=>choose('')}>Cancel</button><button className="primary" disabled={busy}>{busy?'Checking…':names[action]}</button></div></form></section>
  return <>
  {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
@@ -69,6 +107,9 @@ export function SecurityCentre({user,clear,rotate,backup,rekey,online,allowOnlin
  {!enrollment&&<>
  {s.mfa&&<div><button onClick={()=>choose('spares')}>Replace MFA recovery codes</button></div>}
  <p>Use a fresh code for each action. Codes change every 30 seconds. If you lose your phone, sign in with a spare code and use another to {s.required?'replace your authenticator':'disable MFA'}. Keep at least two spare codes. Without your authenticator or unused codes you can lose access.</p>
+ <p>Sign-in passkey · {s.passkey?'Active':'Not linked'}</p>
+ <small>Use a passkey instead of your password at sign-in. MFA and vault unlock are separate. Changing or resetting your account password removes this link.</small>
+ {s.passkey?<button ref={passkeyControl} onClick={()=>choose('passkey-remove')}>Remove sign-in passkey</button>:supportsPasskeys()?<button ref={passkeyControl} onClick={()=>choose('passkey-add')}>Add sign-in passkey</button>:<small>Open Artha on localhost or HTTPS in a browser with passkey support.</small>}
  <p>Vault passkey · {s.deviceLinked?'Linked':'Not linked'}</p>
  {s.deviceLinked?<button onClick={()=>choose('unlink')}>Remove device PIN / biometric unlock</button>:available()?<button onClick={()=>choose('device')}>Link device PIN / biometric unlock</button>:<small>Use a compatible secure browser.</small>}
  <div><button onClick={()=>choose("password")}>Change account password</button></div>

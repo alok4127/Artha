@@ -15,7 +15,7 @@ export async function inspectAudit(records,key,{now=Date.now()}={}){
   if(pair[e.phase]){result.duplicates++;continue}
   pair[e.phase]=e;pairs.set(e.id,pair)
   if(e.phase==='result'&&Date.parse(e.at)<=now&&Date.parse(e.at)>now-3600000){
-   if(['login','register','reset','rotate'].includes(e.operation)&&[401,403,429].includes(e.status))result.failedAuthenticationLastHour++
+   if(['login','passkey.login','register','reset','rotate'].includes(e.operation)&&[401,403,429].includes(e.status))result.failedAuthenticationLastHour++
    if(e.operation==='vault.write'&&[401,403,429].includes(e.status))result.rejectedWritesLastHour++
   }
  }

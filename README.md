@@ -1,10 +1,25 @@
 # Artha — Give your money a purpose.
 
-## Private source checkout
+## Source and privacy
 
-The private source repository is intended for synthetic development and CI. It excludes raw CSVs, account databases, logs, encrypted backups, deployment project bindings, generated bundles and the historical `design/original.html` archive (which remains local). The active design's CSS/chart hashes are still checked in every checkout; the historical HTML hash is tested separately only when its approved local archive exists. The synthetic statement is embedded in `sampleStatement.ts`, and builds regenerate the offline and hosted bundles. A source checkout can build without a live deployment binding; deployment still requires its own separately configured infrastructure and approval.
+[The source repository](https://github.com/alok4127/Artha) was public at the time of review. The npm private flag prevents accidental package publication. It does not restrict GitHub access. Treat all tracked content as public. Keep credentials, private statements, databases, backups and hosting bindings outside source control. Use only synthetic data during development. Source visibility does not establish who can access a running service.
 
-## Security release 7 — audit, offline recovery and isolated CSV parsing
+The base CSS has a byte-level regression check. Chart behaviour is checked in rendered markup and Chrome. Every checkout checks the original stylesheet in `design/original.css`. When the local HTML archive is present, the test also compares its stylesheet and verifies the complete archive checksum. The built-in CSV fixture is in `sampleStatement.ts`.
+
+## Monthly figures
+
+The overview compares the selected calendar month with the prior month using recorded transactions. Savings equal credits minus debits. The goal estimate deducts the required contribution once from that month's savings. Future goals divide the remaining amount by months left, rounded up to the next paisa. Due and overdue balances count in full. Budget limits and recurring spending are not deducted again. Missing or partial statements can distort comparisons. The estimate excludes upcoming unrecorded bills and is not a bank balance. Planning and forecasts use the three-month average when all three months have records.
+
+Use the spending slider with touch, arrow keys, Home or End, or expand the daily table for exact amounts. The chart compares through the last shared day initially. A dash means that calendar day does not exist in that month.
+
+## Recovering from interrupted work
+
+- In the standalone edition, saving checks the encrypted record against the one you opened. When another tab changes that record, Artha locks the stale view. Reopen the latest copy before re-entering an unsaved change. Keep the same browser profile and file location. Do not clear browser storage to fix a save error.
+- The account client waits up to 30 seconds per request. If a save response is lost, it checks whether the server holds that exact encrypted update. It never repeats the write automatically. If the result remains uncertain, review the latest records before retrying.
+- Use **Reports → Print report** for private records. Private content is hidden from ordinary print styles until the confirmed print action. A browser extension, modified page or compromised device can still copy unlocked information.
+- Use **Tab** to reach Skip to content. The CSV preview can receive focus and scroll with the keyboard. Account and editor dialogs return focus to their opener when it remains available.
+
+## Historical checkpoint for security release 7 — audit, offline recovery and isolated CSV parsing
 
 Synthetic development only; public release remains blocked. No actual customer database, external mail, live bucket or production deployment was used in this checkpoint.
 
@@ -14,7 +29,7 @@ Synthetic development only; public release remains blocked. No actual customer d
 - Served CSV imports run in a same-origin, dedicated parsing worker with transferred bytes, strict bounds and a ten-second timeout. If the worker fails, the served account edition refuses the import; the separate file-based offline edition retains its bounded local parser. No raw CSV leaves the device. Browser test used the offline built-in synthetic statement: 29 records, 4 flagged rows, December income ₹35,000 / expenses ₹17,000 / savings ₹18,000. Strict backend browser smoke test was blocked by localhost connection timeouts in both in-app and Brave browsers. The packaged worker itself and both asset responses were tested in automation.
 - `npm run release:preflight` fails unless a registry-backed integrity lockfile and main source Git repository exist. `npm run release:verify` also runs the online dependency audit and regression build/test suite; this does not replace an independent release review. The npm registry was still unreachable and the Docker Engine was not running. Compose configuration syntax was validated using test-only values. No container, actual provider connection or app-store release was verified.
 
-## Security release 6 — production enrollment and signed vault writes
+## Historical checkpoint for security release 6 — production enrollment and signed vault writes
 
 This is a development build, not a production approval. Use synthetic data only. The current private site has not been redeployed or verified by this change.
 
@@ -27,7 +42,23 @@ This is a development build, not a production approval. Use synthetic data only.
 
 ## Windows
 
-Open Start-Artha.cmd with Node.js 24 installed. The launcher serves the bundled application at http://127.0.0.1:5199/ and opens the default browser. Keep the terminal open during use. Close an earlier Artha server before starting the updated build. Artha.html is the separate original offline edition. It uses the updated centred title and tagline and has separate browser storage. The pre-update reference is preserved in design/original.html. Keep the same file location to retain access to existing offline records.
+Use Node.js 24.16 or later. Double-click `Start-Artha.cmd` to start the account edition at http://localhost:5199/ and open Chrome. Keep the terminal open. If Chrome is unavailable, open the address manually. Stop the previous local server before restarting after a rebuild. `Start-Artha.cmd --rebuild` rebuilds before launch. `Start-Artha.cmd --build-only` generates the app, standalone HTML and packaged Worker without starting the account server.
+
+`Artha.html` is the standalone edition with separate encrypted storage in the current browser. Keep the file in the same location and use the same browser profile for existing records. Account and offline storage do not sync automatically.
+
+## Sign in with a passkey
+
+The account edition supports one sign-in passkey per account. Use a current browser on the launcher address or the configured HTTPS origin, with a discoverable passkey that supports WebAuthn PRF and user verification. The standalone file has no account server.
+
+1. Stop the previous local server and open `Start-Artha.cmd`. An existing account at the numeric loopback address uses the same database. Sign in again because localhost has separate browser cookies. Stay on the same address and port for passkey sign-in.
+2. Open **Security Centre → Add sign-in passkey**. Confirm your password and any enabled MFA. Follow both device prompts to create and verify the credential. Check that the status reads **Active**.
+3. After signing out, choose **Use my records → Use a passkey**, enter the account email and any required MFA code, then choose **Continue with passkey**. Unlock the vault separately. Keep your account password, recovery material and vault passphrase safe.
+
+Choose **Use account password** if the device is unavailable. To replace a passkey, remove it in Security Centre before adding another. Adding or removing it ends other sessions. Changing or resetting the account password revokes the sign-in passkey and the separate device unlock link. Removing a link in Artha leaves the credential in your device or password manager. An interrupted setup may also leave an unused credential there.
+
+Artha verifies the signed response on the server. The browser sends a key derived from the passkey PRF to the account service during setup and sign-in to protect or recover the outer account key. The browser strips the raw PRF result. The service stores the wrapped account key and public credential metadata. The device PIN, biometric data and vault passphrase stay off the server.
+
+After `npm run build`, run `npm run test:passkeys` for the synthetic virtual authenticator checks or `npm run test:browser` for the full Chrome review. Both use isolated browser contexts and require Chrome. Use only synthetic data.
 
 ## Security release 5 · 13 December 2026
 
@@ -43,7 +74,7 @@ Email delivery is disabled without ARTHA_MAIL_KEY and ARTHA_MAIL_FROM in server 
 
 ## First use
 
-1. Select **Use my records** and **Create account**. Your email identifies the account locally. Artha sends no verification email.
+1. Select **Use my records** and **Create account**. Your email identifies the account locally. Email verification depends on the server configuration. Strict environments require verification and MFA.
 2. Save the one-time recovery code away from your password. Choose a separate unique vault passphrase with at least 15 characters and store it in a password manager. You need both account access and the vault passphrase on every device. Existing accounts can sign in, choose **Security Centre → Replace password recovery code** and enter their current password. Replacing a code invalidates the old one.
 3. Select **Import CSV**. Preview rows before saving. Date, Description and Amount are required unless separate Debit and Credit columns replace Amount. Use YYYY-MM-DD or DD/MM/YYYY. Category is optional. Negative amounts represent spending. Quote amounts containing commas. Duplicate detection matches counts by date, description and amount. Review transfers and refunds manually.
 4. Set monthly limits in **Budgets** and record target amounts, savings and due months in **Goals**. Goal balances are updated manually. Sample edits disappear on reload.
@@ -65,17 +96,17 @@ Local mode binds only to this computer. Two devices must reach the same hosted i
 
 The Dockerfile copies the already built dist directory and the runtime modules. Run a single instance with a persistent writable volume mounted at /data. The supplied compose.yaml binds to host loopback for an HTTPS reverse proxy. Set ARTHA_ORIGIN to the exact external HTTPS origin without a trailing slash, set ARTHA_INVITE through secret management to a high-entropy random invitation of at least 24 characters, and run docker compose up --build -d. Terminate TLS at the proxy, preserve the external Host header and pass the original Origin. Block direct public access to the Node port. Set up private access, scheduled volume backups, restore drills and proxy rate limits before handling sensitive records. Do not deploy this SQLite service on ephemeral storage or as multiple replicas.
 
-The private site at https://artha-money-planner.pluckyzebra16.chatgpt.site/ uses the build in hosted. It uses a Worker with an R2 binding named BUCKET. The Docker runtime targets a separate Node-compatible host. Each environment has its own accounts. For transfers, use an encrypted backup and review it before restoring.
+The hosted edition uses the build in hosted. It uses a Worker with an R2 binding named BUCKET. The Docker runtime targets a separate Node-compatible host. Each environment has its own accounts. For transfers, use an encrypted backup and review it before restoring.
 
-The private Worker uses password-based key derivation with Web Crypto and stores encrypted objects with conditional writes. It supports up to eight sessions per account. Access is restricted to the owner and explicitly invited viewers. The Worker relies on the platform access boundary instead of an invitation. Its request limits are per running isolate. Verify the access policy, persistence, concurrency, backups and resource limits on the target platform before production use. Never upload local account databases or backup files with source.
+The private Worker uses password-based key derivation with Web Crypto and stores encrypted objects with conditional writes. It supports up to eight sessions per account. Restrict access to the owner and explicitly invited viewers. Live access settings were not checked. The Worker relies on the platform access boundary instead of an invitation. Its request limits are per running isolate. Verify the access policy, persistence, concurrency, backups and resource limits on the target platform before production use. Never upload local account databases or backup files with source.
 
-The seven-page layout uses Brand.tsx and branding.css. The same centred black Artha heading appears above the tagline in the offline edition, account edition, print view, mobile layout and hosted bundle.
+The eight main views share the centred Artha wordmark, tagline, palette and mobile navigation.
 
 ## Development and verification
 
-The existing dependencies and built dist are included locally. After editing sources, run npm run build, npm test and npm start. Use npm install first on a fresh checkout. The tests pin the original offline HTML, base CSS and spending chart byte for byte. Mobile adjustments are in responsive.css.
+Use `npm ci` on a fresh checkout. Run `npm run build` before `npm test` to generate the web app, offline HTML and local Worker bundle. `npm run release:preflight` verifies the source root and lockfile structure. It cannot evaluate source visibility, branch protection or deployment readiness. Keep runtime credentials and backup configuration out of the test process.
 
-53 automated checks passed, including simulated object storage, concurrent writes, password resets, page rendering and branding checks. The server and browser lookup share the same provider parser. The local app displayed scheme 125497 through its fund lookup. The browser fallback runs after a provider-unavailable response or in the offline HTML edition and omits cookies and referrer. Desktop and phone-sized views were exercised in the browser. This does not cover physical device testing or an independent security audit.
+Run `npm run test:browser` with Google Chrome installed. Playwright Core starts a fresh browser context and an in-memory loopback service with no account configuration. The test blocks external page requests. Add `-- --screens` to capture synthetic views in `dist/review`. These checks cover six viewport widths, keyboard and touch controls, selected axe-core WCAG A/AA rules, synthetic account and standalone interactions, cross-tab changes and page hiding. The tests emulate print media and intercept the print call without sending anything to a printer. They do not certify accessibility or replace physical device testing.
 
 ## Phone use and financial guide
 
@@ -90,7 +121,7 @@ Payment check is a local checklist. Review highlights matching same-day debits, 
 
 The browser validates ledger data and encrypts it with AES-256-GCM before saving. PBKDF2-SHA256 uses 600,000 iterations with a 16-byte random salt. Version 2 uses a random AES-256 key per write wrapped with the passphrase-derived key. Separate random 12-byte IVs and purpose-specific authenticated account identifiers protect the key and the ledger. Version 1 opens and migrates on the next save. Keep the new reader for any rollback. Account recovery resets the outer password only. Losing the vault passphrase requires an independent readable backup and a fresh account. Existing records are migrated only when setup succeeds. Historical database copies, CSVs and old backups remain under their previous protections. Account metadata, login and quote searches are outside the vault. The app clears the unlocked view after about five minutes of inactivity. The account server also enforces a five-minute idle cutoff with an absolute eight-hour limit. Unsaved input may be lost. Signing out also ends the server session. Avoid shared devices. Malicious scripts or a compromised device could read unlocked data.
 
-In sample mode choose Transactions → Test CSV and select Artha-Test.csv. This replaces the sample until reload. Expect 29 transactions and four review flags. December 2026 has ₹35,000 income, ₹17,000 spending and ₹18,000 savings. Use synthetic statements until independent security and operational review.
+In sample mode choose Transactions → Test CSV → Load test statement → Replace sample only. File selection is reserved for private imports. This replaces the sample until reload. Expect 29 transactions and four review flags. December 2026 has ₹35,000 income, ₹17,000 spending and ₹18,000 savings. Use synthetic statements until independent security and operational review.
 
 ## Market connections and reporting
 
@@ -102,10 +133,14 @@ Investments also supports a local Complete NAV Report from https://www.amfiindia
 
 ## Release gates and response plan
 
-Development must run with synthetic records and isolated credentials. Use the in-memory service for tests. Stage with a separate project, bucket and secrets before admitting testers. Never duplicate a production bucket into a lower environment. The desktop server and hosted Worker are distinct backends. Preserve both sets of tests. The hosted repository contains generated UI assets. Edit React sources in the parent folder and run npm run build, then npm test. Verify both exit codes. Disable releases on failures. Preserve the deployed source and the version 2 decryption path. Do not roll back to version 4 after MFA or envelope migration.
+Development must run with synthetic records and isolated credentials. Use the in-memory service for tests. Stage with a separate project, bucket and secrets before admitting testers. Never duplicate a production bucket into a lower environment. The desktop server and hosted Worker are distinct backends. Preserve both sets of tests. The hosted directory contains generated UI assets after building. Edit React sources in the parent folder and run npm run build, then npm test. Verify both exit codes. Disable releases on failures. Preserve the deployed source and the version 2 decryption path. Do not roll back to version 4 after MFA or envelope migration.
 
 - Lost device or unexpected login. Revoke sessions, secure the email account, retain timestamps, reset the account password using the recovery code and fresh factor, rotate vault keys and check independent broker or bank records. If the device held secrets, replace them. A disconnected device may retain displayed records.
 - Storage incident. Isolate access, preserve evidence with restricted retention, revoke credentials, investigate scope, confirm legal deadlines with the responsible incident lead and assess customer notifications. Do not copy raw statements, secrets or recovery material into incident logs. Record decisions and timestamps. For covered entities assess CERT-In reportable incidents immediately against the six-hour deadline and applicable 180-day ICT log requirement. Review DPDP implementation dates, breach updates, erasure exceptions, grievance channels and retention with Indian counsel before launch.
 - Recovery drill. Restore encrypted backups to a separate clean environment with authorised keys, verify transaction counts, paise totals and dates, test that deleted users and revoked sessions stay disabled, record actual recovery time and data loss. No automated infrastructure backups or recovery objectives have been verified.
-- Production blockers. Complete verified identity and phishing-resistant login, protected release signing and reproducible dependency installs, independent monitoring and alerts, audit retention and deletion tests, provider-managed key management, private networking and abuse controls. Verify ASVS and API Security Top 10 requirements, MASVS with physical devices, an authorised independent review and remediation retest. Desktop Docker runtime and native apps remain unverified.
+- Production blockers. Complete independent identity, passkey and recovery review, protected release signing and reproducible dependency installs, independent monitoring and alerts, audit retention and deletion tests, provider-managed key management, private networking and abuse controls. Verify ASVS and API Security Top 10 requirements, MASVS with physical devices, an authorised independent review and remediation retest. Desktop Docker runtime and native apps remain unverified.
 - Future architecture. Preserve browser-side encryption when moving service metadata to Spring Boot and PostgreSQL. Test row ownership with an unprivileged application role and deny-by-default row security. Separate server secrets and per-environment KMS keys. Keep raw ledger decryption out of support, telemetry, remote AI and partner services. Bank data must have purpose-specific, expiring, revocable consent through eligible regulated partners. Investment execution needs regulated onboarding, explicit signed order review, idempotency, durable receipts and reconciliation. Artha currently has no execution engine. Complete applicable review before enabling any of these paths.
+
+## Gold reference dates
+
+The metal quote must have an explicit time zone and be at most four days old. A one-minute clock tolerance applies to the timestamp. The exchange rate has only a date. The app compares that date to the portfolio calendar in India, accepts dates up to seven calendar days old, and rejects later dates. When a quote is unavailable, the portfolio still supports a manually dated price. Run the position tests to check the India midnight boundary and invalid quotes.

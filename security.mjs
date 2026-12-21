@@ -98,7 +98,7 @@ export function strictProtection(env){
 export function protectionRequired(state,env){return strictProtection(env)&&(!state.verified||!state.seed)}
 export function requireProtection(state,env){if(protectionRequired(state,env))denied(403,'Verify your email and enable an authenticator before accessing financial records.')}
 export function describeSecurity(state,sessions,current,env){
- return {required:strictProtection(env),auditConfigured:!!env.ARTHA_AUDIT_KEY,deviceLinked:!!state.deviceLink,mfa:!!state.seed,remaining:state.spares?.length||0,verified:!!state.verified,mail:canMail(env),
+ return {passkey:!!state.signInKey,required:strictProtection(env),auditConfigured:!!env.ARTHA_AUDIT_KEY,deviceLinked:!!state.deviceLink,mfa:!!state.seed,remaining:state.spares?.length||0,verified:!!state.verified,mail:canMail(env),
   events:state.events||[],sessions:sessions.filter(liveSession).map(({handle,device,created,expires})=>({handle,device,created,expires,current:handle===current.handle}))}
 }
 export async function actionFor(state,current,payload,email,env,deliver=fetch){
@@ -125,6 +125,16 @@ export async function actionFor(state,current,payload,email,env,deliver=fetch){
  const factor=await requireFactor(state,otp)
  if(factor==='recovery')note(state,'MFA recovery code used',device)
  switch(action){
+  case 'passkey-add':
+   if(state.signInKey)denied(409,'Remove the existing sign-in passkey first.')
+   result.others=true
+   note(state,'Sign-in passkey added',device)
+   break
+  case 'passkey-remove':
+   delete state.signInKey
+   result.others=true
+   note(state,'Sign-in passkey removed',device)
+   break
   case 'device':{
    const link=payload.link
    if(!link||typeof link.credential!=='string'||!/^[A-Za-z0-9+/]{8,1400}={0,2}$/.test(link.credential)||typeof link.salt!=='string'||!/^[A-Za-z0-9+/]{22}==$/.test(link.salt)||typeof link.iv!=='string'||!/^[A-Za-z0-9+/]{16}$/.test(link.iv)||typeof link.cipher!=='string'||!/^[A-Za-z0-9+/]{64}$/.test(link.cipher))denied(400,'Invalid device key.')
@@ -137,7 +147,7 @@ export async function actionFor(state,current,payload,email,env,deliver=fetch){
    result.others=true;note(state,action==='rekey'?'Vault key change authorised':'Vault passkey removed',device);break
   case 'password':
    if(typeof payload.next!=='string'||payload.next.length<15||payload.next.length>256||payload.next===payload.password)denied(400,'Choose a different password of 15 to 256 characters.')
-   delete state.setup;delete state.mail;delete state.deviceLink
+   delete state.setup;delete state.mail;delete state.deviceLink;delete state.signInKey
    note(state,'Account password changed',device)
    break
   case 'setup':

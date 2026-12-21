@@ -1,11 +1,12 @@
 import {actionFor,describeSecurity,deviceLabel,liveSession,newSession,note,recognizeBrowser,reserveBrowserAlert,sendBrowserAlert,requireFactor,strictProtection,protectionRequired,requireProtection} from './security.mjs'
-import {validateWriteKey,requireWriteProof} from './write-auth.mjs'
+import {validateWriteKey,requireWriteProof,rekeyGrant,requireRekey} from './write-auth.mjs'
 import {auditConfig,auditOperation} from './audit.mjs'
 import {stock} from './stocks.mjs'
 import {bytes,hex,digest,binary,derive,seal,unseal} from './crypto.mjs'
 import {market} from './market.mjs'
 import {valid} from './validation.mjs'
-import assets from './assets.mjs'
+import {assets} from './assets.mjs'
+import {options,registerPasskey,verifyPasskey,wrappingKey,workerChallenges} from '../../passkeys.mjs'
 
 const ttl=8*60*60*1000
 function reject(status,message){throw Object.assign(Error(message),{status})}
@@ -73,12 +74,20 @@ export default {async fetch(req,env){
   }
   const payload=method==='GET'?{}:await input(req)
   const token=req.headers.get('Cookie')?.match(/(?:^|; *)__Host-artha=([a-f0-9]{64})\.([a-f0-9]{64})(?:;|$)/)
-  const auth=method==='POST'&&['/api/register','/api/login','/api/reset','/api/rotate'].includes(path)
-  if(auth)limit('auth-global',60)
+  const passLogin=path==='/api/passkey-login'
+  const begin=method==='POST'&&path==='/api/passkey-options'
+  const enrolling=begin&&payload.action==='enroll'
+  const challenges=workerChallenges(store)
+  const auth=method==='POST'&&['/api/passkey-login','/api/register','/api/login','/api/reset','/api/rotate'].includes(path)
+  if(auth||begin)limit('auth-global',60)
+  if(strict&&(begin&&!enrolling||auth&&passLogin)&&!payload.writeKey)reject(400,'Start a new sign-in request.')
   const email=String(payload.email||'').trim().toLowerCase()
-  const id=auth?await digest(email):token?.[1]
+  if(begin&&!enrolling&&(!email||email.length>254))reject(400,'Enter your account email.')
+  const id=auth||begin&&!enrolling?await digest(email):token?.[1]
   if(audit)finishAudit=await audit.begin(auditOperation(path,method,payload.action),id)
+  const checkingSession=method==='GET'&&path==='/api/session'
   if(!id){
+   if(checkingSession)return send({authenticated:false})
    if(method==='POST'&&path==='/api/logout'){setCookie('');return send({})}
    expired()
   }
@@ -94,6 +103,21 @@ export default {async fetch(req,env){
   const sessions=(record?.sessions||[]).filter(liveSession)
   const sid=token&&token[1]===id?await digest(token[2]):null
   const active=sessions.find(s=>s.id===sid)
+  if(checkingSession)return send({authenticated:Boolean(active)})
+  if(begin){
+   limit('passkey/'+id,12)
+   if(enrolling&&!active)expired()
+   let label
+   if(enrolling){
+    const sessionKey=binary(await unseal(binary(token[2]),active.wrapped))
+    const data=await unseal(sessionKey,record.vault)
+    requireProtection(data.security||{},env)
+    label=data.email
+   }
+   const {pending,publicOptions}=await options(url.origin,id,enrolling?active.handle:undefined,enrolling?undefined:await validateWriteKey(payload.writeKey),label)
+   if(record)await challenges.put((enrolling?'enroll/':'login/')+id,pending)
+   return send(publicOptions)
+  }
   if(method==='POST'&&path==='/api/logout'){
    if(active){
     record.sessions=sessions.filter(s=>s.id!==sid)
@@ -116,12 +140,21 @@ export default {async fetch(req,env){
    limit('login/'+id,12)
    const create=path==='/api/register',reset=path==='/api/reset',rotate=path==='/api/rotate'
    const {password}=payload,name=String(payload.name||'').trim()
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof password!=='string'||password.length<(create||reset?15:12)||password.length>256||create&&(!name||name.length>70))reject(400,create||reset?'Choose a password of 15 to 256 characters.':'Check account details.')
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!passLogin&&(typeof password!=='string'||password.length<(create||reset?15:12)||password.length>256)||create&&(!name||name.length>70))reject(400,create||reset?'Choose a password of 15 to 256 characters.':'Check account details.')
    if(create&&record)reject(409,'This account exists. Sign in instead.')
    if(rotate&&!active)expired()
    const writeKey=rotate?undefined:await validateWriteKey(payload.writeKey)
    const salt=reset||create||!record?hex(bytes(16)):record.salt
-   const key=await derive(password,salt)
+   let key
+   if(passLogin){
+    const pending=await challenges.take('login/'+id)
+    try{
+     const credential=record.loginKey
+     const counter=await verifyPasskey(pending,url.origin,id,payload,credential)
+     key=binary(await unseal(wrappingKey(payload),credential.wrapped))
+     credential.counter=counter
+    }catch{await failed();reject(401,'Passkey verification failed. Start again or use your account password.')}
+   }else key=await derive(password,salt)
    let data
    if(create)data={name,email,book:{entries:[],goals:[],limits:{}}}
    else try{
@@ -133,11 +166,12 @@ export default {async fetch(req,env){
     try{if(await requireFactor(state,payload.otp)==='recovery')note(state,'MFA recovery code used',device)}
     catch(e){await failed();throw e}
    }
-   if(reset)delete state.deviceLink
+   if(reset){delete state.deviceLink;delete state.signInKey}
+   if(passLogin&&state.signInKey!==record.loginKey.id)expired()
    if(record?.failures)note(state,'Failed verification attempts since last sign-in: '+record.failures,'Account')
    const browser=rotate?null:await recognizeBrowser(state,req.headers.get('Cookie')?.match(/(?:^|; *)__Host-artha-device=([a-f0-9]{64})(?:;|$)/)?.[1],email,device,create)
    const alert=reserveBrowserAlert(state,browser,env)
-   note(state,create?'Account created':rotate?'Recovery code replaced':reset?'Password reset':'Signed in',device)
+   note(state,create?'Account created':rotate?'Recovery code replaced':reset?'Password reset':passLogin?'Signed in with passkey':'Signed in',device)
    if(record){record.failures=0;record.attempts=[]}
    if(!create&&!reset)record.vault=await seal(key,data)
    if(create||reset)record={salt,version:(record?.version??-1)+1,vault:await seal(key,data),sessions:[]}
@@ -184,6 +218,15 @@ export default {async fetch(req,env){
    let result
    try{result=await actionFor(state,active,payload,data.email,env)}
    catch(e){if(e.status===403)await failed();throw e}
+   if(payload.action==='passkey-add'){
+    const pending=await challenges.take('enroll/'+id)
+    const credential=await registerPasskey(pending,url.origin,id,active.handle,payload)
+    credential.wrapped=await seal(wrappingKey(payload),hex(key))
+    state.signInKey=credential.id
+    record.loginKey=credential
+   }
+   if(payload.action==='passkey-remove')delete record.loginKey
+   if(!liveSession(active))expired()
    if(payload.action==='device'&&data.book.salt!==state.deviceLink.salt)conflict()
    if(payload.action==='password'){
     const salt=hex(bytes(16)),fresh=await derive(payload.next,salt),secret=bytes(32)
@@ -192,11 +235,8 @@ export default {async fetch(req,env){
     await commit();setCookie('')
     return send({code:hex(secret).match(/.{8}/g).join('-')})
    }
-   if(payload.action==='rekey'){
-      active.changeUntil=Date.now()+60000
-      result.others=true
-     }
-     if(result.remove){
+   if(payload.action==='rekey')active.rekey=rekeyGrant(payload,record.version,strict)
+   if(result.remove){
     record={deleted:true}
     await commit();setCookie('');return send({removed:true})
    }
@@ -218,9 +258,10 @@ export default {async fetch(req,env){
     const previousBook=data.book
     if(previousBook?.format==='artha-v2'&&payload.book.format!=='artha-v2')reject(409,'Reload the latest Artha before saving.')
     if(previousBook?.format&&previousBook.salt!==payload.book.salt){
-     if(!(active.changeUntil>Date.now()))reject(403,'Verify your identity before changing the vault key.')
-     delete active.changeUntil
+     await requireRekey(active,payload,strict)
+     if(!liveSession(active))expired()
     }
+   delete active.rekey
    record.vault=await seal(key,{...data,book:payload.book})
    record.version++
    await commit()

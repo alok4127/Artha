@@ -7,8 +7,11 @@ export async function key(password:string,salt:Uint8Array<ArrayBuffer>){
 }
 export async function encodeBackup(book:Book,password:string){
  if(password.length<12)throw Error('Use at least 12 characters.')
+ if(!valid(book))throw Error('Check the ledger before creating a backup.')
+ const bytes=new TextEncoder().encode(JSON.stringify(book))
+ if(bytes.length>5900000)throw Error('This ledger exceeds the vault restore limit. Reduce its size before exporting.')
  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
- const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(password,salt),new TextEncoder().encode(JSON.stringify(book)))
+ const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(password,salt),bytes)
  return new Blob([prefix,salt,iv,data],{type:'application/octet-stream'})
 }
 export async function decodeBackup(file:Blob,password:string):Promise<Book>{

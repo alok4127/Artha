@@ -1,9 +1,9 @@
 .masthead{
  display:flex;flex-direction:column;align-items:center;justify-content:center;
- width:100%;text-align:center;color:#000;gap:6px;line-height:1
+ width:100%;text-align:center;color:var(--navy);gap:6px;line-height:1
 }
-.masthead strong{font:normal clamp(40px,3.4vw,58px)/1 Georgia,'Times New Roman',serif;letter-spacing:-.055em;color:#000}
-.masthead em{font:italic clamp(15px,1.13vw,19px)/1.22 Georgia,'Times New Roman',serif;color:#000}
+.masthead strong{font:normal clamp(40px,3.4vw,58px)/1 Georgia,'Times New Roman',serif;letter-spacing:-.055em;color:var(--navy)}
+.masthead em{font:italic clamp(15px,1.13vw,19px)/1.22 Georgia,'Times New Roman',serif;color:var(--navy)}
 #root>.masthead{position:fixed;z-index:4;top:0;left:0;height:110px;background:var(--ivory);border-bottom:1px solid var(--border)}
 #root>aside{top:110px}
 #root>main{padding-top:calc(110px + clamp(22px,2.1vw,40px))}
@@ -31,52 +31,51 @@ dialog .masthead em{font-size:15px}
 
 /* Ledger layout. Leave the printable report on its paper palette. */
 @media screen {
-  :root { --ivory:#f6f5ef; --navy:#10283b; --blue:#57738c; --border:#dcded6; --green:#12674e; }
-  #root>aside { background:linear-gradient(156deg,#143348,#0b2234 55%,#0a282f); }
+  #root>aside { background:var(--side); }
   aside nav button { border-radius:9px; }
   aside nav button[aria-current] {
     background:linear-gradient(95deg,#ffffff20,#ffffff0e);
-    box-shadow:inset 3px 0 #dbb977;
+    box-shadow:inset 3px 0 #fff1a6;
   }
-  #root>.masthead { background:#fffef9; box-shadow:0 2px 12px #163d3710; }
+  #root>.masthead { background:var(--pale); box-shadow:0 2px 12px #71362110; }
   .masthead strong { color:var(--navy); }
   .masthead strong::before,.masthead strong::after {
     content:"";display:inline-block;width:clamp(32px,5vw,84px);height:1px;
     margin:0 18px;vertical-align:middle;background:linear-gradient(to right,transparent,var(--gold));
   }
   .masthead strong::after { transform:scaleX(-1); }
-  .masthead em { color:#455868; }
-  header .primary { background:#145a4e;border-color:#145a4e;box-shadow:0 3px 8px #103d3420; }
-  header .primary:hover { background:#10483f; }
-  article>section,.grid>section { background:#fffefa;border-radius:15px;box-shadow:0 4px 15px #16342907; }
+  .masthead em { color:var(--muted); }
+  header .primary { background:var(--accent);border-color:var(--accent);box-shadow:0 3px 8px #60281720; }
+  header .primary:hover { background:var(--accent); }
+  article>section,.grid>section { background:var(--paper);border-radius:15px;box-shadow:0 4px 15px #72412807; }
   article .stats {
     padding:0;gap:clamp(10px,1.35vw,22px);background:none;border:0;box-shadow:none;
   }
   article .stats>div {
     padding:clamp(15px,1.6vw,27px);border:1px solid var(--border);
-    border-radius:15px;background:#fffefa;box-shadow:0 3px 12px #132f3409;
+    border-radius:15px;background:var(--paper);box-shadow:0 3px 12px #662d1b09;
   }
   .stats>div>span {display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600}
-  .stats>div>span svg {width:27px;height:27px;padding:5px;border-radius:9px;background:#e0f2e9;color:#12674e;stroke-width:2}
-  .stats>div:nth-child(2)>span svg {background:#f9eadf;color:#a24b25}
+  .stats>div>span svg {width:27px;height:27px;padding:5px;border-radius:9px;background:#fff1b1;color:var(--accent);stroke-width:2}
+  .stats>div:nth-child(2)>span svg {background:var(--pale);color:var(--accent)}
   article .stats>div:last-child {
-    border:1px solid #153f42;margin:0;
-    background:radial-gradient(ellipse at 110% 130%,#397e6e,transparent 62%),linear-gradient(120deg,#103740,#115046);
+    border:1px solid var(--navy);margin:0;
+    background:radial-gradient(ellipse at 110% 130%,var(--strong),transparent 62%),linear-gradient(120deg,var(--navy),var(--accent));
   }
-  .stats>div:last-child :is(span,strong,small) {color:#fffef6}
-  .stats>div:last-child span svg {background:#ffffff1a;color:#f0d295}
-  .stats>div:last-child .gain {color:#adf6d8!important}
-  .stats>div:last-child .loss {color:#ffbdb5!important}
-  .chart svg { --navy:#136b5e;--blue:#6b8e9d; }
+  .stats>div:last-child :is(span,strong,small) {color:var(--railtext)}
+  .stats>div:last-child span svg {background:#ffffff1a;color:#fff1a6}
+  .stats>div:last-child .gain {color:#b5ffcd!important}
+  .stats>div:last-child .loss {color:#ffc6c2!important}
+  .chart svg { --navy:var(--accent);--blue:var(--other); }
   .chart svg polyline {stroke-width:3;stroke-linecap:round}
-  .chart svg circle {stroke:#fffefa;stroke-width:1.2}
-  .chart .legend {--navy:#136b5e;--blue:#6b8e9d}
+  .chart svg circle {stroke:var(--paper);stroke-width:1.2}
+  .chart .legend {--navy:var(--accent);--blue:var(--other)}
   .groups button:not(.empty) {border-radius:7px}
-  .groups button:hover,.goals button.goal:hover {background:#f0f5ee;color:#134b41}
-  .groups .track {height:9px;background:#edf1ed;border-radius:5px}
-  .groups .track div {background:#156455}
-  .groups button:nth-child(n+2) .track div {background:#367d76}
-  .goals .track div {background:#28786b}
+  .groups button:hover,.goals button.goal:hover {background:var(--pale);color:var(--navy)}
+  .groups .track {height:9px;background:var(--pale);border-radius:5px}
+  .groups .track div {background:var(--accent)}
+  .groups button:nth-child(n+2) .track div {background:var(--strong)}
+  .goals .track div {background:var(--accent)}
   .tip {border-radius:8px;box-shadow:0 6px 16px #1232}
 }
 @media screen and (max-width:600px) {

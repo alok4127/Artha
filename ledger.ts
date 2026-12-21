@@ -4,9 +4,10 @@ export type Goal={name:string,saved:number,target:number,due:string}
 export type Book={trades?:Trade[],marks?:Mark[],entries:Entry[],goals:Goal[],limits:Record<string,number>}
 export const empty=():Book=>({entries:[],goals:[],limits:{}})
 export function money(value:string){
- const s=value.replace(/[₹\s]/g,'')
+ const s=value.trim().replace(/^([+-]?)₹\s*/,'$1')
  if(!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d{1,2})?$/.test(s))throw Error('Enter a valid amount with up to two decimals.')
- const n=Math.round(Number(s.replaceAll(',',''))*100)
+ const [whole,fraction='']=s.replaceAll(',','').split('.')
+ const n=Number(whole+fraction.padEnd(2,'0'))
  if(!Number.isSafeInteger(n))throw Error('Amount too large.')
  return n
 }
@@ -46,7 +47,7 @@ export function parseCSV(raw:string):Entry[]{
  return rows.map((r,i)=>{
   try{
    const date=r[d].replace(/^(\d\d)[/-](\d\d)[/-](\d{4})$/,'$3-$2-$1')
-   if(!/^\d{4}-\d\d-\d\d$/.test(date)||new Date(date).toISOString().slice(0,10)!==date||!r[n]||r.length!==h.length)throw Error()
+   if(!/^[1-9]\d{3}-\d\d-\d\d$/.test(date)||new Date(date).toISOString().slice(0,10)!==date||!r[n]||r.length!==h.length)throw Error()
    const debit=a<0?money(r[dr]||'0'):0,credit=a<0?money(r[cr]||'0'):0
    const amount=a<0?credit-debit:money(r[a])
    // Formatting and invisible prefix characters must not hide a spreadsheet formula.

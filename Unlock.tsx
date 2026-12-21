@@ -1,16 +1,17 @@
+import {rekeyDigest} from './write-auth.mjs'
+import {useModal} from './useModal'
+import {checkRevision,commitOffline} from './offline'
 import {available,openDevice,type DeviceLink} from './device'
 import {VerifyFields,verifyAction} from './SecurityCentre'
-import {useState,useRef,useEffect} from 'react'
+import {useState} from 'react'
 import {api,type Account} from './Account'
 import {vault,type Vault,type Packet} from './secure'
 import Brand from './Brand'
-export type Pending=Omit<Account,'book'>&{link?:DeviceLink,book:Account['book']|Packet,protectionRequired?:boolean}
-export const storage='artha.private.v1'
-export function Unlock({data,done,cancel,changing}:{changing?:boolean,data:Pending,done:(a:Account,v:Vault)=>void,cancel:()=>void}){
- const ref=useRef<HTMLDialogElement>(null)
+export type Pending=Omit<Account,'book'>&{offlineRevision?:string|null,link?:DeviceLink,book:Account['book']|Packet,protectionRequired?:boolean}
+export function Unlock({data,done,cancel,changing}:{changing?:boolean,data:Pending,done:(a:Account,v:Vault,revision?:string|null)=>void,cancel:()=>void}){
+ const ref=useModal()
  const [error,fail]=useState(''),[busy,wait]=useState(false)
  const setup=!('format' in data.book)
- useEffect(()=>{ref.current?.showModal()},[])
  return <dialog ref={ref} onCancel={e=>{e.preventDefault();if(!busy)cancel()}} aria-label="Artha vault">
  <Brand/><h2>{changing?'Change vault passphrase':setup?'Protect your records':'Unlock your records'}</h2>
  <p>{data.name} · {data.email}</p>
@@ -34,19 +35,27 @@ export function Unlock({data,done,cancel,changing}:{changing?:boolean,data:Pendi
   try{
    if(setup&&password!==form.get('again'))throw Error('Passphrases do not match.')
    const v=await vault(data.id,password,'format' in data.book?data.book.salt:undefined)
-   let version=data.version
-   if('format' in data.book){const book=await v.open(data.book);if(ref.current?.isConnected)done({...data,book},v);return}
+   let version=data.version,revision=data.offlineRevision
+   if(data.id==='offline'&&revision===undefined)throw Error('Reopen your offline vault before saving.')
+   if('format' in data.book){
+    const book=await v.open(data.book)
+    if(data.id==='offline')checkRevision(localStorage,revision!)
+    if(ref.current?.isConnected)done({...data,book},v,revision)
+    return
+   }
    const book=await v.seal(data.book)
+   if(!ref.current?.isConnected)return
    if(changing){
     if(password===form.get('accountPassword'))throw Error('Use a separate vault passphrase.')
+    form.set('rekeyDigest',await rekeyDigest(data.id,version,book))
+    if(!ref.current?.isConnected)return
     await verifyAction(data.id,'rekey',form)
    }
+   if(!ref.current?.isConnected)return
    if(data.id==='offline'){
-    const current=localStorage.getItem(storage)
-    if(current&&JSON.stringify(JSON.parse(current))!==JSON.stringify(data.book))throw Error('Records changed. Reload first.')
-    localStorage.setItem(storage,JSON.stringify(book))
+    revision=await commitOffline(revision!,book,()=>!!ref.current?.isConnected)
    }else version=(await api('book',{id:data.id,version,book})).version
-   if(ref.current?.isConnected)done({...data,version,book:data.book},v)
+   if(ref.current?.isConnected)done({...data,version,book:data.book},v,revision)
   }catch(err){fail((err as Error).message);wait(false)}
  }}>
  {changing&&<><p>Other sessions will be signed out. Existing backups will keep their previous passwords.</p><VerifyFields/></>}

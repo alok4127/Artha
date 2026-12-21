@@ -1,8 +1,9 @@
+import {scrollToStart} from './navigation'
 import {useState,useMemo,type ReactNode} from 'react'
 import {Stocks} from './Stocks.tsx'
 import {Funds} from './Funds'
 import {cash} from './finance'
-import {goldReference,indiaDate} from './gold'
+import {goldReference,indiaDate,GoldReferenceError} from './gold'
 import {securities} from './stocks.mjs'
 import {fixed,metals,positions,type Kind,type Mark,type Trade} from './positions.mjs'
 import type {Book} from './ledger'
@@ -19,7 +20,7 @@ function Gold({online,pick}:{online:boolean,pick:PickAsset}){
  const asset:Asset={kind:'gold',code,name:metals[code],mark:quote?{key:'gold/'+code,price,date:quote.date,source:'Gold API + Frankfurter'}:undefined}
  return <section className="hold"><div className="row"><h2>Gold by weight</h2>{online&&<button disabled={busy} onClick={async()=>{
   wait(true);show(undefined);fail('')
-  try{show(await goldReference())}catch{fail('Current reference unavailable. You can still enter a dated price in your portfolio.')}finally{wait(false)}
+  try{show(await goldReference())}catch(error){fail((error instanceof GoldReferenceError?error.message:'Current reference unavailable.')+' You can still enter a dated price in your portfolio.')}finally{wait(false)}
  }}>{busy?'Checking…':'Get reference price'}</button>}</div>
  <p>Track metal in grams. Choose Stocks &amp; ETFs for Gold BeES. No digital gold is sold here.</p>
  <label>Purity<select value={code} onChange={e=>select(e.target.value)}>{Object.entries(metals).map(([k,name])=><option key={k} value={k}>{name}</option>)}</select></label>
@@ -30,15 +31,16 @@ function Gold({online,pick}:{online:boolean,pick:PickAsset}){
  <div className="tradeActions"><button className="primary" onClick={()=>pick(asset,'buy')}>Record purchase</button><button className="outline" onClick={()=>pick(asset,'sell')}>Record sale</button>{quote&&<button onClick={()=>pick(asset,'price')}>Use price</button>}</div>
  </section>
 }
-export default function Portfolio({book,save,id,sample,online,enable,offline,children}:{book:Book,save:(b:Book)=>Promise<void>,id?:string|number,sample:boolean,online:boolean,enable:()=>void,offline:boolean,children:ReactNode}){
- const [page,tab]=useState(0),[form,edit]=useState<{asset:Asset,mode:Mode}>(),[error,fail]=useState(''),[status,note]=useState('')
+export default function Portfolio({book,save,id,sample,online,enable,offline,children,planning}:{planning:boolean,book:Book,save:(b:Book)=>Promise<void>,id?:string|number,sample:boolean,online:boolean,enable:()=>void,offline:boolean,children:ReactNode}){
+ const [page,tab]=useState(planning?4:0),[form,edit]=useState<{asset:Asset,mode:Mode}>(),[error,fail]=useState(''),[status,note]=useState('')
  const [busy,wait]=useState(false),[removing,remove]=useState(''),[duplicate,confirm]=useState('')
  const trades=book.trades||[],marks=book.marks||[]
  const all=useMemo(()=>positions(book.trades,book.marks),[book])
- const open=all.filter(x=>x.qty>0),complete=open.every(p=>p.value!==undefined)
+ const open=all.filter(x=>x.qty>0)
+ const missing=open.filter(p=>p.value===undefined).length,complete=missing===0
  const cost=open.reduce((sum,p)=>sum+p.cost,0),value=open.reduce((sum,p)=>sum+(p.value||0),0),realised=all.reduce((sum,p)=>sum+p.realised,0)
  function go(n:number){tab(n);edit(undefined);fail('');note('');confirm('');remove('')}
- const pick:PickAsset=(asset,mode)=>{go(0);edit({asset,mode});window.scrollTo(0,0)}
+ const pick:PickAsset=(asset,mode)=>{go(0);edit({asset,mode});scrollToStart()}
  const key=form&&form.asset.kind+'/'+form.asset.code,held=open.find(x=>x.key===key)
  async function commit(next:Book,ok:string){
   if(busy)return
@@ -95,14 +97,16 @@ export default function Portfolio({book,save,id,sample,online,enable,offline,chi
  <div className="tradeActions">{[1,2,3].map(i=><button key={i} className="outline" onClick={()=>go(i)}>+ {pages[i]}</button>)}</div>
  {!trades.length?<p>Choose an asset to record your first purchase. Your portfolio is separate from bank statement totals.</p>:<>
  <div className="line">Remaining cost<b>{cash(cost)}</b></div>
- <div className="line">Dated value<b>{complete?cash(value):'Prices missing'}</b></div>
+ <div className="line">Dated value<b>{complete?cash(value):missing+' unpriced'}</b></div>
+ {!complete&&<p className="warning">Enter a price for each unpriced holding dated on or after its last trade to see total value and unrealised change.</p>}
+ {!open.length&&<p>All positions closed. Review past purchases and sales in History.</p>}
  {complete&&<div className="line">Unrealised change<b>{cash(value-cost)}</b></div>}
  <div className="line">Realised change<b>{cash(realised)}</b></div>
  <small>All dates · Average cost with paise rounding. Values use the dates shown below. Excludes dividends and tax adjustments.</small>
  {open.map(p=><div className="position" key={p.key}><b>{p.name}</b>
  <p>{units(p.qty)} {p.kind==='gold'?'g':'units'} · Cost {cash(p.cost)} · Value {p.value===undefined?'unpriced':cash(p.value)}</p>
- {p.mark&&<small>{p.mark.date} · {p.mark.source} · {p.kind==='gold'?cash(Math.round(p.mark.price/10000)):unitPrice(p.mark.price)} each</small>}
- <div className="tradeActions"><button disabled={busy} onClick={()=>pick({...p,mark:undefined},'price')}>Enter price</button><button disabled={busy} onClick={()=>pick({...p,mark:undefined},'buy')}>Record purchase</button><button disabled={busy} onClick={()=>pick({...p,mark:undefined},'sell')}>Record sale</button></div></div>)}
+ {p.mark&&<small>{p.value===undefined?'Outdated price · ':''}{p.mark.date} · {p.mark.source} · {p.kind==='gold'?cash(Math.round(p.mark.price/10000)):unitPrice(p.mark.price)} each</small>}
+ <div className="tradeActions"><button aria-label={'Enter price for '+p.name} disabled={busy} onClick={()=>pick({...p,mark:undefined},'price')}>Enter price</button><button disabled={busy} onClick={()=>pick({...p,mark:undefined},'buy')}>Record purchase</button><button disabled={busy} onClick={()=>pick({...p,mark:undefined},'sell')}>Record sale</button></div></div>)}
  <details><summary>History · {trades.length} entries</summary>{[...trades].reverse().map(t=><div className="position" key={t.id}><b>{t.name} · {cash(t.total)}</b><p>{t.date} · {t.side} · {units(t.qty)} {t.kind==='gold'?'grams':'units'}</p>
  {removing===t.id?<div className="tradeActions"><button disabled={busy} onClick={()=>{
   const next=trades.filter(x=>x.id!==t.id)

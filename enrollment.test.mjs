@@ -7,7 +7,7 @@ import {setup} from './hosted/fixture.mjs'
 import {authenticatorCode,strictProtection} from './security.mjs'
 import {vault} from './secure.ts'
 import {demo} from './ledger.ts'
-import {createWriteKey,writeSignature} from './write-auth.mjs'
+import {createWriteKey,writeSignature,rekeyDigest} from './write-auth.mjs'
 
 const env={ARTHA_SECURITY_MODE:'staging',ARTHA_MAIL_KEY:'synthetic-key',ARTHA_MAIL_FROM:'test@example.test'}
 test('Strict settings fail closed if mistyped or email is not configured',()=>{
@@ -58,6 +58,9 @@ for(const backend of ['Node','Worker'])test(backend+' strict enrollment blocks r
  const person={name:'Synthetic user',email:'enrollment@example.test',password:'synthetic long password',writeKey:writer.publicKey}
  await call('register',400,'',{...person,password:'1234'})
  const {cookie}=await call('register',200,'',person)
+ assert.equal((await call('session',200)).authenticated,false)
+ assert.equal((await call('session',200,cookie)).authenticated,true)
+ await call('profile',401)
  const profile=await call('profile',200,cookie)
  assert.equal(profile.protectionRequired,true);assert.equal('book' in profile,false)
  const {id,version}=profile
@@ -99,4 +102,16 @@ for(const backend of ['Node','Worker'])test(backend+' strict enrollment blocks r
  assert.equal(next.codes.length,6)
  await call('book',401,other.cookie)
  assert.equal((await call('security',200,cookie)).mfa,true)
+ // Advance the fixture beyond the sign-in throttle window, within the same idle session.
+ const now=Date.now
+ t.mock.method(Date,'now',()=>now()+61000)
+ const nextVault=await vault(id,'another synthetic vault phrase')
+ const approved=await nextVault.seal(demo()),substitute=await nextVault.seal(demo())
+ const revision=version+1
+ const signed=async book=>({id,version:revision,book,signature:await writeSignature(writer.privateKey,id,revision,book)})
+ await action('rekey',400,{otp:next.codes[0]})
+ await action('rekey',200,{otp:next.codes[0],rekeyDigest:await rekeyDigest(id,revision,approved)})
+ await call('book',403,cookie,await signed(substitute))
+ await call('book',200,cookie,await signed(approved))
+ assert.deepEqual((await call('book',200,cookie)).book,approved)
 })

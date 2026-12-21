@@ -1,4 +1,5 @@
 * text=auto
 # Approved reference assets are checked byte-for-byte by the design tests.
-style.css -text
+style.css -text whitespace=cr-at-eol
 Chart.tsx -text
+design/original.css text eol=lf

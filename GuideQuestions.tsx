@@ -8,15 +8,12 @@ export function GoalBands({b,m}:{b:Book,m:string}){
  {rows.map(r=><div className="line" key={r.title}><span>{r.title}<small>{r.list.map(g=>g.name).join(' · ')}</small></span><b>{cash(r.monthly)}</b></div>)}</section>:null
 }
 export function Coach({b,m}:{b:Book,m:string}){
- const [topic,choose]=useState<Topic>('budget'),[available,enable]=useState(false),[amount,set]=useState(''),[error,fail]=useState(''),[busy,wait]=useState(false)
+ const [topic,choose]=useState<Topic>('budget'),[amount,set]=useState(''),[error,fail]=useState(''),[busy,wait]=useState(false)
  const request=useRef<AbortController>()
  const names=['Can I afford a purchase?','Goal deadlines','Largest expense','Portfolio mix','Flagged payments']
- useEffect(()=>{
-  let active=true
-  const model=browserModel()
-  if(model&&typeof model.availability==='function')model.availability().then(s=>{if(active)enable(s==='available')}).catch(()=>{})
-  return ()=>{active=false;request.current?.abort()}
- },[])
+ // Check for an installed model only after the user asks to use it.
+ const available=typeof browserModel()?.availability==='function'
+ useEffect(()=>()=>request.current?.abort(),[])
  let value=-1
  try{value=money(amount||'0')}catch{}
  return <section className="advice"><h2>Ask Artha</h2>
@@ -33,7 +30,7 @@ export function Coach({b,m}:{b:Book,m:string}){
   const controller=new AbortController();request.current=controller
   const timeout=window.setTimeout(()=>controller.abort(),15000)
   try{const t=await interpret(String(new FormData(form).get('question')),model,controller.signal);choose(t);form.reset()}
-  catch{fail('Could not select a topic. Choose one above or try a short question without numbers or personal information.')}
+  catch{fail('The on-device model could not select a topic. Choose one above or try a short question without personal details.')}
   finally{window.clearTimeout(timeout);wait(false)}
  }}>
  <input name="question" aria-label="Question for the on-device model" autoComplete="off" spellCheck={false} required maxLength={200} placeholder="Where did I spend the most?"/>

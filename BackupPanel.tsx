@@ -13,17 +13,21 @@ export function BackupPanel({id,book,save}:{id?:number|string,book:Book,save:(b:
  <button onClick={()=>{reset();choose('import')}}>Restore backup</button></div>:
  <form onSubmit={async e=>{
   e.preventDefault()
-  const data=new FormData(e.currentTarget),password=String(data.get('password')||'')
+  const form=e.currentTarget,data=new FormData(form),password=String(data.get('password')||'')
   busy(true);message('')
   try{
    if(pending){
     const month=pending.entries.map(r=>r.date).sort().pop()?.slice(0,7)
     if(id&&id!=='offline')await verifyAction(id,'restore',data)
+    if(!form.isConnected)return
     await save(pending,month);reset();message('Records restored.')
    }else if(action==='export'){
     if(password!==data.get('confirm'))throw Error('Passwords do not match.')
     if(id&&id!=='offline')await verifyAction(id,'export',data)
-    const url=URL.createObjectURL(await encodeBackup(book,password))
+    if(!form.isConnected)return
+    const file=await encodeBackup(book,password)
+    if(!form.isConnected)return
+    const url=URL.createObjectURL(file)
     const a=document.createElement('a');a.href=url;a.download='Artha-'+new Date().toISOString().slice(0,10)+'.artha';a.click()
     setTimeout(()=>URL.revokeObjectURL(url),30000)
     reset();message('Download requested. Check your downloads for the .artha file.')

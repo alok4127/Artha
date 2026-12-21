@@ -1,0 +1,248 @@
+/* Keyboard access and print privacy apply across all editions. */
+.passkeyChoice+small{margin-block:10px 4px;line-height:1.5}
+dialog[aria-label="Sign in with a passkey"] form .primary{width:100%;justify-content:center}
+dialog button[aria-label="Close"]{min-width:32px;justify-content:center}
+.passkeyChoice{width:100%;justify-content:center;min-height:44px}
+.passkeyChoice[hidden]{display:none}
+.protection button:disabled,dialog button:disabled{cursor:wait}
+.skipContent{position:fixed;top:8px;left:8px;z-index:10;transform:translateY(-150%);padding:12px 18px;background:var(--side);color:white;border-radius:6px}
+.skipContent:focus{transform:none;color:white;outline:3px solid var(--gold)}
+.skipContent:hover{color:white}
+.preview:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media print{
+ .skipContent,main[data-private="true"]:not([data-authorized-print]),dialog{display:none!important}
+}
+@media(forced-colors:active){
+ :is(nav,.tradeTabs,.guideTabs) button:is([aria-current],[aria-pressed="true"]){outline:2px solid Highlight;outline-offset:-3px}
+ .chart svg polyline,.chart svg line{stroke:CanvasText}
+ .chart svg text,.chart svg circle{fill:CanvasText}
+ .track{border:1px solid CanvasText}
+ .track div{background:Highlight;forced-color-adjust:none}
+}
+/* Shared by the account, standalone and packaged editions. */
+html{scroll-padding-block:122px 20px}
+article,.track div{animation:none}
+.track div{transition:width .35s ease-out,background-color .2s}
+article,header,header>div,.line>*,.grid>section,form,label,fieldset{min-width:0}
+h1,h2,small,.line,button,dialog,.stats strong,.dayTable caption{overflow-wrap:anywhere}
+header{flex-wrap:wrap}
+.actions{flex-wrap:wrap}
+main button:not(.primary):hover,dialog button:not(.primary):hover,.outline:hover{color:var(--accent)}
+button.primary:hover{color:white}
+button.primary,.outline,.row button,.actions button,.switch,.month,summary{min-height:40px}
+summary{cursor:pointer;line-height:1.5;padding-block:10px}
+dialog[open]{animation:reveal .16s ease-out}
+@keyframes reveal{from{transform:translateY(5px)}}
+fieldset{padding:0;margin:0;border:0}
+fieldset:not([hidden]){display:grid;gap:16px}
+.drop:focus-within,.month:focus-within,dialog :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+progress{width:100%;accent-color:var(--accent)}
+.editorMode{font-weight:600;margin:0 0 6px}
+.feedback{position:fixed;z-index:5;bottom:24px;left:calc(50% + var(--rail)/2);transform:translateX(-50%);background:var(--side);color:white;padding:13px 20px;border-radius:8px;max-width:92%;pointer-events:none}
+.recordMode{position:fixed;right:3.6vw;top:55px;transform:translateY(-50%);z-index:4;display:flex;align-items:center;gap:10px;color:var(--accent);font-size:14px}
+.stats>div:first-child{border:1px solid var(--border)}
+.recordMode small,.mobile small{font:12px/1.3 'Segoe UI',sans-serif;margin-top:2px}
+.sampleMode,.sampleMode b{color:var(--other)}
+.monthNotes{display:flex;align-items:stretch;border-block:1px solid var(--border);padding-block:4px;gap:2vw}
+.monthNotes button{flex:1;font-size:14px;line-height:1.45;justify-content:space-between;padding:8px 4px;min-height:44px;color:var(--muted)}
+.monthNotes button:hover,.dayTable summary:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.monthNotes button+button{border-left:1px solid var(--border);padding-left:2vw}
+.monthNotes svg{color:var(--accent)}
+.chart.chart{display:block}
+.chart.chart svg{font:12px 'Segoe UI',sans-serif;touch-action:pan-y;margin:12px 0 6px;cursor:crosshair;--blue:var(--muted)}
+.chart .legend{flex-wrap:wrap;gap:4px 19px;line-height:1.5;font-size:13px;color:var(--navy)}
+.chart .legend span:before{width:19px}
+.daySelect{display:grid;grid-template-columns:55px minmax(0,1fr);align-items:center;color:var(--navy);font-weight:600;font-size:14px}
+.daySelect input{height:44px;cursor:pointer;accent-color:var(--accent);padding:0;margin:0}
+.chart .daily{margin:0 0 2px;text-align:center;line-height:1.5}
+.dayTable summary{font-weight:600;font-size:14px;color:var(--accent);width:fit-content;margin:0 auto}
+.dayTable>div{max-height:330px;overflow:auto}
+.dayTable table{font-size:13px;border-collapse:collapse;width:100%;text-align:right}
+.dayTable caption{text-align:left;color:var(--muted);line-height:1.5;margin:8px 0}
+.dayTable :is(td,th){border-bottom:1px solid var(--border);padding:8px 6px}
+.dayTable thead th{position:sticky;top:0;background:var(--ivory)}
+.breakdown .groups{max-height:350px;display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.breakdown .groups button:not(.empty){grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;min-height:60px;flex:1 0 auto;padding:8px 4px}
+.breakdown .groups button>span{color:var(--navy);font-weight:500}
+.breakdown .groups button>b{max-width:13ch}
+#root .groups button:focus-visible{outline-offset:-2px}
+#root .dayTable>div:focus-visible{outline:2px solid var(--navy)}
+@media screen and (max-width:720px){
+ #root article .stats:has(strong[data-long=true]){grid-template-columns:100%}
+ #root article .stats:has(strong[data-long=true])>div{padding:14px}
+}
+.breakdown .groups .track{height:7px}
+.breakdown .groups small{text-align:right;margin:0}
+.breakdown .groups button .track div{opacity:1}
+.budget.exceeded .track div{background:var(--red)}
+article .stats strong[data-long=true]{font-size:clamp(20px,1.7vw,32px);line-height:1.25}
+.goals .goal small{line-height:1.45}
+.notice button,.guideLink button,.guideLink{color:var(--accent);font-weight:600;min-height:44px}
+#root .line>b{flex-shrink:1}
+@media screen and (max-height:650px){.recordMode{top:39px}}
+@media screen and (max-width:970px){
+ html{scroll-padding:0}
+ #root:has(>main){display:grid;height:100dvh;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:100%}
+ #root>.masthead{position:static}
+ #root>main{overflow-y:auto;padding-block:0 20px;scroll-padding-block:70px 18px}
+ #root>.dock{position:static;grid-row:3}
+ #root .mobile{isolation:isolate}
+ #root .mobile{position:sticky;top:0;z-index:2;background:var(--ivory);font:14px 'Segoe UI',sans-serif;padding-block:5px;gap:7px}
+ #root .mobile button{min-height:44px;min-width:40px}
+ #root .mobile button:last-child{max-width:105px}
+ .mobile span{flex:1}
+ .recordMode{display:none}
+ .feedback{left:50%;width:max-content;bottom:calc(78px + env(safe-area-inset-bottom))}
+ .dock button:hover{color:white}
+ #root .dock :focus-visible{outline-offset:-4px}
+ .grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+}
+@media screen and (max-width:720px){
+ #root .actions{align-items:stretch}
+ .mobile small{font-size:11.5px}
+ .mobile button:last-child{text-align:right;max-width:96px;justify-content:end}
+ header{gap:12px}
+ .month{min-height:32px}
+ .monthNotes{display:block;padding:0}
+ .monthNotes button{width:100%;font-size:13.5px;min-height:48px}
+ .monthNotes button+button{padding-left:4px;border-left:0;border-top:1px solid var(--border)}
+ .grid{grid-template-columns:100%}
+ .breakdown .groups{max-height:335px}
+ .actions button{flex:1 1 120px;line-height:1.35}
+ #root article .stats strong[data-long=true]{font-size:19px}
+ .stats small{line-height:1.45}
+ .dayTable summary{min-height:44px}
+ .goal span:nth-child(4){gap:7px}
+ .row button,.notice button,dialog button,summary{min-height:44px}
+ #root .line>b{flex-shrink:0}
+}
+@media screen and (max-width:360px){
+ #root .mobile button:last-child{max-width:74px}
+ #root .mobile{gap:3px}
+ #root .mobile button:first-child{min-width:33px}
+ .actions button{gap:5px;padding-inline:5px}
+ .actions button svg{display:none}
+ .stats>div>span{font-size:12px}
+ #root .stats strong{font-size:20px}
+ .breakdown .groups button>b{max-width:10ch}
+}
+@media screen and (max-width:970px) and (max-height:520px){
+ #root>.masthead{display:none}
+ #root>main{grid-row:2}
+}
+@media print{
+ .recordMode{position:static;transform:none;justify-content:center}
+ .recordMode small,.daySelect,.dayTable,.feedback,.monthNotes svg,.daily{display:none}
+ .breakdown .groups{max-height:none}
+ .grid{display:block}
+ .chart{margin-bottom:16px}
+}
+
+@media screen {
+  :root[data-theme=dark] {
+    color-scheme: dark;
+  --ivory: #121B18;
+  --paper: #1D2A24;
+  --ink: #F0F4E9;
+  --accent: #A6C9AE;
+  --side: #16261F;
+  --navy: #E7F0E1;
+  --blue: #A8C6AC;
+  --gold: #C8AC78;
+  --green: #9FC9A4;
+  --red: #F1A59C;
+  --border: #35463D;
+  --muted: #B4C5B9;
+  --fill: #35483B;
+  --pale: #2D4236;
+  --other: #D1AE72;
+  --cap: #1A2821;
+  --strong: #8BB89B;
+  --savings: #2C513F;
+  --railtext: #EDF4E8;
+  --railmuted: #C3D4C8;
+  }
+html #root>aside{background:var(--side);color:var(--railtext)}
+html #root>.masthead{background:var(--cap);box-shadow:none}
+html #root .masthead strong{color:var(--navy)}
+html #root .masthead em,html .month,html .stats span,html .row button:not(.primary),html .daily{color:var(--muted)}
+html aside nav button{color:var(--railmuted)}
+html aside nav button[aria-current]{color:var(--railtext);box-shadow:inset 3px 0 #d5bd8c;background:#ffffff14}
+html aside nav button[aria-current] svg,html aside .avatar,html aside .switch{color:#ddc99f}
+html aside .account small{color:var(--railmuted)}
+html #root main header .primary{background:var(--accent);color:var(--paper);border-color:var(--accent);box-shadow:none}
+html #root main header .outline{border-color:var(--accent);color:var(--navy)}
+html #root article>section:not(.stats),html #root article .grid>section,html #root article .stats>div{background:var(--paper);box-shadow:0 2px 7px #00000005}
+html #root article .stats>div>span svg{color:var(--accent);background:var(--pale)}
+html #root article .stats>div:nth-child(2)>span svg{color:var(--other);background:var(--ivory)}
+html #root article .stats>div:last-child{background:var(--savings);border-color:var(--savings)}
+html #root article .stats>div:last-child :is(span,strong,small){color:#fafaf2}
+html #root article .stats>div:last-child span svg{color:#e3cf9e;background:#ffffff15}
+html .sampleMode,html .sampleMode b,html .monthNotes button{color:var(--navy)}
+html .skipContent{background:var(--side);color:var(--railtext)}
+html #root article .stats>div:last-child .gain{color:#cae3d3!important}
+html .chart.chart svg,html .chart .legend{--navy:var(--accent);--blue:var(--other)}
+html .chart svg polygon{fill:var(--accent)}
+html .chart svg line{stroke:var(--border)}
+html .chart svg circle{stroke:var(--paper)}
+html .groups .track{background:var(--fill)}
+html .groups .track div{background:var(--accent)}
+html .groups button:nth-child(n+2) .track div{background:var(--strong);opacity:1}
+html .groups button:nth-child(n+3) .track div{opacity:.97}
+html .groups button:nth-child(n+4) .track div{opacity:.96}
+html .daySelect input{accent-color:var(--accent)}
+html .daySelect,html .dayTable summary,html .budget{color:var(--navy)}
+  html aside .appearance {justify-content:space-between;color:var(--railtext)}
+  html aside .switch:hover {color:white}
+  html #root .dock {background:var(--side);color:var(--railtext)}
+  html .tip,html .feedback {background:var(--side);color:var(--railtext);border:1px solid var(--strong)}
+  html .primary:not(:disabled),html button.primary:hover {background:var(--accent);color:var(--paper);border-color:var(--accent)}
+  html .primary:not(:disabled):hover {filter:brightness(.95)}
+  html dialog {color:var(--ink);background:var(--paper)}
+  html select,html input,html textarea {color:var(--ink)}
+  html .warning {color:var(--other)}
+  html #root main :focus-visible {outline-color:var(--accent)}
+}
+@media print { .appearance {display:none} }
+
+@media (prefers-reduced-motion:no-preference) {
+ @keyframes compareMonths {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+ .chart polyline {animation:compareMonths .54s cubic-bezier(.2,.68,.34,1)}
+ .chart polyline[stroke-dasharray] {animation-duration:.36s}
+}
+
+.chart-heading {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.chart-heading .peak-day{font:600 13px system-ui;color:var(--accent);min-height:32px;padding:3px 5px;text-decoration:underline;text-underline-offset:4px}
+@media(prefers-reduced-motion:no-preference){.chart svg circle{transition:cx .12s ease,cy .12s ease}}
+
+
+.chart .playhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.chart .playhead .daySelect{flex:1;min-width:155px;margin:0;font-variant-numeric:tabular-nums}
+.chart .playMonth{min-height:36px;min-width:119px;padding:6px 10px;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:5px;color:var(--accent);font-size:13px}
+.chart .playMonth svg{width:13px;height:13px;margin:0}
+.chart .playMonth:hover{border-color:currentColor}
+main header .month{letter-spacing:.09em;text-transform:none;min-height:27px;border-bottom:1px solid var(--border)}
+main header .month:focus-within{outline:2px solid var(--accent)}
+@media(min-width:971px) and (max-height:850px){
+ #root>aside{padding-block:12px}
+ aside .railHeading{margin-bottom:7px}
+ aside nav{gap:2px}
+ aside nav button{padding-block:clamp(6px,1vh,10px);min-height:38px}
+ aside .account{padding-block:9px}
+ aside button.appearance,aside button.switch{margin-block:3px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes ledgerTurn{from{transform:perspective(1100px) translateY(18px) rotateX(-6deg)}to{transform:none}}
+ main article>.grid>section,main article>section{animation:ledgerTurn .7s cubic-bezier(.18,.8,.18,1) backwards;transform-origin:center top}
+ main article>.grid>section{animation-delay:.11s}
+ main article>.grid>section+section{animation-delay:.21s}
+ .chart g polyline,.chart g polygon{animation:compareMonths 1.15s .18s cubic-bezier(.18,.69,.32,1) backwards}
+ .chart clipPath rect{transition:width .145s linear}
+ .chart:has(.playMonth:focus) g :is(polyline,polygon){animation:none}
+}
+@media print{.chart .playMonth{display:none}.chart g[clip-path]{clip-path:none}}
+
+
+
+@media(prefers-reduced-motion:no-preference){.chart[data-playing=true] g :is(polyline,polygon){animation:none}}
+@media(prefers-reduced-motion:reduce){.chart .playMonth{display:none}}

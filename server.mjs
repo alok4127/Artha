@@ -1,5 +1,6 @@
+import {options as passkeyOptions,registerPasskey,verifyPasskey,wrappingKey,localChallenges} from './dist/passkeys.mjs'
 import {actionFor,describeSecurity,deviceLabel,liveSession,newSession,note,recognizeBrowser,reserveBrowserAlert,sendBrowserAlert,requireFactor,strictProtection,protectionRequired,requireProtection} from './security.mjs'
-import {validateWriteKey,requireWriteProof} from './write-auth.mjs'
+import {validateWriteKey,requireWriteProof,rekeyGrant,requireRekey} from './write-auth.mjs'
 import {auditConfig,auditOperation} from './audit.mjs'
 import {scheduleBackups} from './ops-backup.mjs'
 import {stock} from './stocks.mjs'
@@ -56,16 +57,16 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
  const db=new DatabaseSync(file)
  db.exec('CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, salt BLOB NOT NULL, vault BLOB NOT NULL, version INTEGER NOT NULL DEFAULT 0)')
  if(!db.prepare('PRAGMA table_info(accounts)').all().some(c=>c.name==='recovery'))db.exec('ALTER TABLE accounts ADD COLUMN recovery BLOB')
- for(const [field,type] of [['security','BLOB'],['revision','INTEGER NOT NULL DEFAULT 0'],['failures','INTEGER NOT NULL DEFAULT 0'],['failureWindow','INTEGER NOT NULL DEFAULT 0'],['failureCount','INTEGER NOT NULL DEFAULT 0']]){
+ for(const [field,type] of [['loginKey','BLOB'],['security','BLOB'],['revision','INTEGER NOT NULL DEFAULT 0'],['failures','INTEGER NOT NULL DEFAULT 0'],['failureWindow','INTEGER NOT NULL DEFAULT 0'],['failureCount','INTEGER NOT NULL DEFAULT 0']]){
   if(!db.prepare('PRAGMA table_info(accounts)').all().some(c=>c.name===field))db.exec('ALTER TABLE accounts ADD COLUMN '+field+' '+type)
  }
  db.exec('PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS artha_health(singleton INTEGER PRIMARY KEY CHECK(singleton=1),probe INTEGER NOT NULL); INSERT OR IGNORE INTO artha_health VALUES(1,0)')
- const sessions=new Map(),attempts=[]
+ const sessions=new Map(),attempts=[],challenges=localChallenges()
  const devices=id=>Array.from(sessions.values()).filter(s=>s.id===id&&liveSession(s))
  const fail=row=>{if(row){const now=Date.now(),cutoff=now-60000;db.prepare('UPDATE accounts SET failures=min(failures+1,100), failureCount=CASE WHEN failureWindow>? THEN min(failureCount+1,100) ELSE 1 END, failureWindow=CASE WHEN failureWindow>? THEN failureWindow ELSE ? END WHERE id=? AND salt=?').run(cutoff,cutoff,now,row.id,row.salt)}}
  function throttleAccount(row){if(row?.failureCount>=6&&row.failureWindow>Date.now()-60000)reject(429,'Too many failed attempts. Wait a minute.')}
- function commitState(row,state,key){
-  if(!db.prepare('UPDATE accounts SET security=?, revision=revision+1 WHERE id=? AND salt=? AND revision=?').run(seal(state,key),row.id,row.salt,row.revision).changes)reject(409,'Account changed. Retry.')
+ function commitState(row,state,key,loginKey=row.loginKey){
+  if(!db.prepare('UPDATE accounts SET security=?,loginKey=?, revision=revision+1 WHERE id=? AND salt=? AND revision=?').run(seal(state,key),loginKey,row.id,row.salt,row.revision).changes)reject(409,'Account changed. Retry.')
  }
  function throttle(){
   while(attempts.length&&attempts[0]<Date.now()-60000)attempts.shift()
@@ -79,7 +80,8 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
  const isBundle=url=>/^\/assets\/(?:index-[a-zA-Z0-9_-]+\.(?:js|css)|csv-worker-[a-zA-Z0-9_-]+\.js)$/.test(url)&&readdirSync(join(dist,'assets')).includes(url.slice(8))
  const server=createServer(async(req,res)=>{
   const url=req.url,method=req.method,host='127.0.0.1:'+req.socket.localPort
-  const base=origin||'http://'+host
+  const localName='localhost:'+req.socket.localPort
+  const base=origin||'http://'+(req.headers.host===localName?localName:host)
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()')
   if(origin)res.setHeader('Strict-Transport-Security','max-age=31536000')
@@ -114,36 +116,66 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
    const operation=auditOperation(url,method,payload.action)
    if(audit&&operation){
     const active=sessions.get(token)
-    const subject=['register','login','reset','rotate'].includes(operation)?String(payload.email||'').trim().toLowerCase():liveSession(active)?db.prepare('SELECT email FROM accounts WHERE id=?').get(active.id)?.email:undefined
+    const subject=['register','login','reset','rotate','passkey.login'].includes(operation)||operation==='passkey.options'&&payload.action!=='enroll'?String(payload.email||'').trim().toLowerCase():liveSession(active)?db.prepare('SELECT email FROM accounts WHERE id=?').get(active.id)?.email:undefined
     finishAudit=await audit.begin(operation,subject?createHash('sha256').update(subject).digest('hex'):undefined)
    }
    if(method==='POST'&&url==='/api/logout'){
     sessions.delete(token);cookie('',0);return send({})
    }
-   if(method==='POST'&&(url==='/api/register'||url==='/api/login'||url==='/api/reset'||url==='/api/rotate')){
+   const passLogin=url==='/api/passkey-login'
+   if(method==='POST'&&url==='/api/passkey-options'){
+    throttle()
+    if(payload.action==='enroll'){
+     const active=sessions.get(token)
+     if(!liveSession(active))reject(401,'Sign in again.')
+     const row=db.prepare('SELECT * FROM accounts WHERE id=?').get(active.id)
+     requireProtection(unseal(row.security,active.key),env)
+     const {pending,publicOptions}=await passkeyOptions(base,row.email,active.handle)
+     await challenges.put('enroll/'+active.handle,pending)
+     return send(publicOptions)
+    }
+    const email=String(payload.email||'').trim().toLowerCase()
+    if(!email||email.length>254)reject(400,'Enter your account email.')
+    if(strict&&!payload.writeKey)reject(400,'Start a new sign-in request.')
+    const {pending,publicOptions}=await passkeyOptions(base,email,undefined,await validateWriteKey(payload.writeKey))
+    await challenges.put('login/'+email,pending)
+    return send(publicOptions)
+   }
+   if(method==='POST'&&(passLogin||url==='/api/register'||url==='/api/login'||url==='/api/reset'||url==='/api/rotate')){
     const reset=url.endsWith("reset"),rotate=url.endsWith("rotate"),register=url.endsWith('register'),{password}=payload
     const email=String(payload.email||'').trim().toLowerCase(),name=String(payload.name||'').trim()
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof password!=='string'||password.length<(register||reset?15:12)||password.length>256||register&&(!name||name.length>70))reject(400,register||reset?'Choose a password of 15 to 256 characters.':'Check your account details.')
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!passLogin&&(typeof password!=='string'||password.length<(register||reset?15:12)||password.length>256)||register&&(!name||name.length>70))reject(400,register||reset?'Choose a password of 15 to 256 characters.':'Check your account details.')
     throttle()
     if(register&&origin&&payload.invite!==invite)reject(403,'A valid invitation is required.')
     if(inFlight>=3)reject(429,'Server busy. Please try again shortly.')
     inFlight++
     try{
+    if(strict&&passLogin&&!payload.writeKey)reject(400,'Start a new sign-in request.')
     const writeKey=rotate?undefined:await validateWriteKey(payload.writeKey)
     const row=db.prepare('SELECT * FROM accounts WHERE email=?').get(email)
     throttleAccount(row)
     const salt=reset?randomBytes(16):row?.salt||randomBytes(16)
-    const key=await makeKey(password,salt)
+    let key,signIn
+    if(passLogin){
+     const pending=await challenges.take('login/'+email)
+     try{
+      const stored=JSON.parse(row.loginKey)
+      stored.counter=await verifyPasskey(pending,base,email,payload,stored)
+      key=Buffer.from(unseal(Buffer.from(stored.wrapped,'base64'),wrappingKey(payload)),'hex')
+      signIn=stored
+     }catch{fail(row);reject(401,'Passkey verification failed. Start again or use your account password.')}
+    }else key=await makeKey(password,salt)
     const bundle=recovery(key)
     let state={},browser,alert=false
     async function logAccess(current,oldKey){
      state=current.security?unseal(current.security,oldKey):{}
      try{if(await requireFactor(state,payload.otp)==='recovery')note(state,'MFA recovery code used',device)}
      catch(e){fail(current);throw e}
-     if(reset)delete state.deviceLink
+     if(reset){delete state.deviceLink;delete state.signInKey}
+     if(passLogin&&state.signInKey!==signIn.id)reject(401,'Passkey no longer active.')
      if(current.failures)note(state,'Failed verification attempts since last sign-in: '+current.failures,'Account')
      if(!rotate){browser=await recognizeBrowser(state,browserToken,email,device);alert=reserveBrowserAlert(state,browser,env)}
-     note(state,rotate?'Recovery code replaced':reset?'Password reset':'Signed in',device)
+     note(state,rotate?'Recovery code replaced':reset?'Password reset':passLogin?'Signed in with passkey':'Signed in',device)
     }
     if(register){
      browser=await recognizeBrowser(state,browserToken,email,device,true)
@@ -154,12 +186,13 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
      let book,oldKey
      try{oldKey=unlock(payload.code,row.recovery);book=unseal(row.vault,oldKey)}catch{fail(row);reject(401,'Invalid email or recovery code.')}
      await logAccess(row,oldKey)
-     const result=db.prepare('UPDATE accounts SET salt=?,vault=?,recovery=?,security=?,failures=0,failureWindow=0,failureCount=0,revision=revision+1,version=version+1 WHERE id=? AND version=? AND recovery=? AND revision=?').run(salt,seal(book,key),bundle.wrapped,seal(state,key),row.id,row.version,row.recovery,row.revision)
+     const result=db.prepare('UPDATE accounts SET loginKey=NULL,salt=?,vault=?,recovery=?,security=?,failures=0,failureWindow=0,failureCount=0,revision=revision+1,version=version+1 WHERE id=? AND version=? AND recovery=? AND revision=?').run(salt,seal(book,key),bundle.wrapped,seal(state,key),row.id,row.version,row.recovery,row.revision)
      if(!result.changes)reject(409,'The account changed. Try again.')
      for(const [k,s] of sessions)if(s.id===row.id)sessions.delete(k)
     }else{
      const current=db.prepare('SELECT * FROM accounts WHERE email=?').get(email)
      try{if(!timingSafeEqual(current.salt,salt))throw Error();unseal(current.vault,key)}catch{fail(current);reject(401,'Incorrect email or password.')}
+     if(passLogin&&current.revision!==row.revision)reject(409,'Account changed. Try again.')
      await logAccess(current,key)
      if(rotate){
       const session=sessions.get(token)
@@ -168,7 +201,7 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
       db.prepare('UPDATE accounts SET recovery=? WHERE id=?').run(bundle.wrapped,current.id)
       return send({code:bundle.code})
      }
-     commitState(current,state,key)
+     commitState(current,state,key,passLogin?JSON.stringify(signIn):current.loginKey)
      db.prepare('UPDATE accounts SET failures=0,failureWindow=0,failureCount=0 WHERE id=?').run(current.id)
     }
     const user=db.prepare('SELECT id FROM accounts WHERE email=?').get(email)
@@ -185,6 +218,7 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
     }finally{inFlight--}
    }
    const session=sessions.get(token)
+   if(url==='/api/session'&&method==='GET')return send({authenticated:Boolean(liveSession(session))})
    if(!liveSession(session))reject(401,'Please sign in again.')
    const {id,key}=session
    if(url==='/api/touch'&&method==='POST'){session.idle=Date.now()+300000;return send({})}
@@ -210,25 +244,32 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
      try{result=await actionFor(state,session,payload,row.email,env,deliver)}
      catch(e){if(e.status===403)fail(row);throw e}
      if(!liveSession(sessions.get(token)))reject(401,'Sign in again.')
+     if(payload.action==='passkey-add'){
+      const pending=await challenges.take('enroll/'+session.handle)
+      const credential=await registerPasskey(pending,base,row.email,session.handle,payload)
+      if(!liveSession(sessions.get(token)))reject(401,'Sign in again.')
+      credential.wrapped=seal(key.toString('hex'),wrappingKey(payload)).toString('base64')
+      state.signInKey=credential.id
+      row.loginKey=JSON.stringify(credential)
+     }
+     if(payload.action==='passkey-remove')row.loginKey=null
      if(payload.action==='device'&&unseal(row.vault,key).salt!==state.deviceLink.salt)reject(409,'Vault changed. Reload and try again.')
      if(payload.action==='password'){
       const salt=randomBytes(16),fresh=await makeKey(payload.next,salt),bundle=recovery(fresh)
       if(!liveSession(sessions.get(token)))reject(401,'Sign in again.')
-      const changed=db.prepare('UPDATE accounts SET salt=?,vault=?,security=?,recovery=?,version=version+1,revision=revision+1,failures=0,failureWindow=0,failureCount=0 WHERE id=? AND salt=? AND version=? AND revision=?').run(salt,seal(unseal(row.vault,key),fresh),seal(state,fresh),bundle.wrapped,id,row.salt,row.version,row.revision)
+      const changed=db.prepare('UPDATE accounts SET loginKey=NULL,salt=?,vault=?,security=?,recovery=?,version=version+1,revision=revision+1,failures=0,failureWindow=0,failureCount=0 WHERE id=? AND salt=? AND version=? AND revision=?').run(salt,seal(unseal(row.vault,key),fresh),seal(state,fresh),bundle.wrapped,id,row.salt,row.version,row.revision)
       if(!changed.changes)reject(409,'Records changed. Refresh and try again.')
       for(const [k,s] of sessions)if(s.id===id)sessions.delete(k)
       cookie('',0)
       return send({code:bundle.code})
      }
      if(result.target&&!devices(id).some(s=>s.handle===result.target))reject(409,'Session no longer active.')
-     if(payload.action==='rekey'){
-      session.changeUntil=Date.now()+60000
-      result.others=true
-     }
+     const grant=payload.action==='rekey'?rekeyGrant(payload,row.version,strict):undefined
      if(result.remove){
       if(!db.prepare('DELETE FROM accounts WHERE id=? AND salt=? AND revision=? AND version=?').run(id,row.salt,row.revision,row.version).changes)reject(409,'Account changed. Retry.')
       cookie('',0)
      }else commitState(row,state,key)
+     if(grant)session.rekey=grant
      for(const [k,s] of sessions)if(s.id===id&&(result.remove||result.others&&k!==token||s.handle===result.target))sessions.delete(k)
      return send(result)
     }finally{inFlight--}
@@ -260,11 +301,12 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
     const previousBook=unseal(row.vault,key)
     if(previousBook?.format==='artha-v2'&&payload.book.format!=='artha-v2')reject(409,'Reload the latest Artha before saving.')
     if(previousBook?.format&&previousBook.salt!==payload.book.salt){
-     if(!(session.changeUntil>Date.now()))reject(403,'Verify your identity before changing the vault key.')
-     delete session.changeUntil
+     await requireRekey(session,payload,strict)
+     if(!liveSession(sessions.get(token)))reject(401,'Sign in again.')
     }
     const update=db.prepare('UPDATE accounts SET vault=?, version=version+1 WHERE id=? AND version=?').run(seal(payload.book,key),id,payload.version)
     if(!update.changes)reject(409,'Newer records exist. Reload and reapply your change.')
+    delete session.rekey
     return send({version:payload.version+1})
    }
    reject(404,'Unknown request.')
@@ -283,7 +325,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const dir=process.env.ARTHA_DATA||join(process.env.LOCALAPPDATA||homedir(),'Artha')
  mkdirSync(dir,{recursive:true,mode:0o700})
  const server=service(join(dir,'accounts.sqlite'),{origin,invite:process.env.ARTHA_INVITE})
- const localUrl='http://127.0.0.1:'+port+'/'
+ const localUrl='http://localhost:'+port+'/'
  const openChrome=!origin&&process.argv.includes('--open')&&process.platform==='win32'
  async function launch(){
   const {spawn}=await import('node:child_process')
@@ -311,7 +353,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   process.exitCode=1
  })
  server.listen(port,origin?'0.0.0.0':'127.0.0.1',async()=>{
-  console.log('Artha is ready at '+(origin||'http://127.0.0.1:'+port)+'/')
+  console.log('Artha is ready at '+(origin||'http://localhost:'+port)+'/')
   if(openChrome)await launch()
  })
 }

@@ -1,30 +1,88 @@
-import {useState} from 'react'
-import {cash,cumulative,monthDate,shift} from './finance'
+import {useId,useEffect,useMemo,useRef,useState} from 'react'
+import {cash,monthDate,periodName} from './finance'
 import type {Entry} from './ledger'
-export const label=(m:string)=>monthDate(m).toLocaleString('en-US',{month:'long'})
+import {spendingDays} from './monthly'
+
+export const label=(m:string)=>monthDate(m).toLocaleString('en-IN',{month:'long'})
+const short=(m:string)=>monthDate(m).toLocaleString('en-IN',{month:'short'})
+function tick(paise:number){
+ const n=paise/100
+ for(const [amount,unit] of [[1e7,'Cr'],[1e5,'L'],[1000,'k']] as const){
+  if(n>=amount)return '₹'+Number((n/amount).toPrecision(3))+unit
+ }
+ return cash(paise)
+}
 export function Chart({rows,m}:{rows:Entry[],m:string}){
- const [hover,set]=useState<number>()
- const prev=shift(m,-1),a=cumulative(rows,m),b=cumulative(rows,prev)
- const has=rows.some(e=>e.date.startsWith(prev))
- const end=Math.max(a.length,has?b.length:0)-1
- const max=Math.max(...a,...b,100),unit=10**Math.floor(Math.log10(max/5))
- const step=Math.ceil(max/5/unit)*unit
- const x=(i:number)=>85+490*i/end,y=(v:number)=>207-190*v/(step*5)
+ const {prev,current,prior,hasPrior,end,days}=useMemo(()=>spendingDays(rows,m),[rows,m])
+ const mask=useId()
+ const [playing,play]=useState(false)
+ const [selected,seek]=useState(Math.min(current.length,hasPrior?prior.length:current.length)-1)
+ function set(next:number){play(false);seek(next)}
+ useEffect(()=>{
+  if(!playing)return
+  if(selected>=end){play(false);return}
+  const timer=setTimeout(()=>seek(d=>Math.min(d+1,end)),155)
+  return ()=>clearTimeout(timer)
+ },[selected,end,playing])
+ const [width,resize]=useState(500)
+ const plot=useRef<SVGSVGElement>(null)
+ useEffect(()=>{
+  const observer=new ResizeObserver(([entry])=>resize(Math.max(220,Math.round(entry.contentRect.width))))
+  observer.observe(plot.current!)
+  return ()=>observer.disconnect()
+ },[])
+ const day=Math.min(end,selected),{now,before}=days[day-1]
+ const max=Math.max(current.at(-1)!,prior.at(-1)!,4)
+ const unit=10**Math.floor(Math.log10(max/4))
+ const step=Math.ceil(max/4/unit)*unit
+ const ticks=[0,1,2,3,4].map(n=>tick(n*step))
+ const left=Math.max(...ticks.map(t=>t.length))*7.5+10,right=width-14
+ const bottom=width<400?158:186
+ const x=(i:number)=>left+(right-left)*i/end,y=(v:number)=>bottom-(bottom-12)*v/(step*4)
  const line=(arr:number[])=>arr.map((v,i)=>x(i)+','+y(v)).join(' ')
- const i=hover===undefined?undefined:Math.min(end,hover)
- return <section className="chart"><h2>Monthly spending</h2>
- <svg viewBox="0 0 590 262" role="img" aria-label={'Cumulative spending in '+label(m)+' '+cash(a[a.length-1])} onPointerLeave={()=>set(undefined)} onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();set(Math.max(1,Math.round(((e.clientX-r.left)*590/r.width-85)*end/490)))}}>
- <defs><linearGradient id="area" x2="0" y2="1"><stop stopColor="var(--blue)" stopOpacity=".23"/><stop offset="1" stopColor="var(--blue)" stopOpacity=".01"/></linearGradient></defs>
- {[0,1,2,3,4,5].map(j=><g key={j}><line x1="85" x2="575" y1={y(step*j)} y2={y(step*j)} stroke="#deded7" strokeDasharray="3 4"/><text x="72" y={y(step*j)+5} textAnchor="end">{cash(step*j)}</text></g>)}
- {[1,5,10,15,20,25,end].map(j=><text key={j} x={x(j)} y="229" textAnchor="middle">{j}</text>)}
- <text x="330" y="257" textAnchor="middle">Day of month</text>
- <polygon points={line(a)+' '+x(a.length-1)+',207'} fill="url(#area)"/>
- {has&&<polyline points={line(b)} fill="none" stroke="var(--blue)" strokeDasharray="7 6" strokeWidth="2.5"/>}
- <polyline points={line(a)} stroke="var(--navy)" strokeLinejoin="round" fill="none" strokeWidth="3"/>
- {a.map((v,j)=>j>0&&(a[j-1]!==v||j===a.length-1)&&<circle key={j} cx={x(j)} cy={y(v)} r="3.5" fill="var(--navy)"/>)}
- {i!==undefined&&<line x1={x(i)} x2={x(i)} y1="10" y2="207" stroke="var(--gold)"/>}
+ const peak=days.reduce((best,d)=>(d.now?.daily??0)>(best.now?.daily??0)?d:best,days[0])
+ const summary=periodName(m)+' spending totals '+cash(current.at(-1)!)+'. '+(hasPrior?periodName(prev)+' total '+cash(prior.at(-1)!) +'.':'No previous month records.')
+ const describe=(name:string,v:typeof now)=>name+' '+day+(v?', spent '+cash(v.daily)+', running total '+cash(v.total):' does not exist')
+ const valueText=describe(label(m),now)+(hasPrior?'. '+describe(label(prev),before):'')
+ function point(e:React.PointerEvent<SVGSVGElement>){
+  const r=e.currentTarget.getBoundingClientRect()
+  set(Math.min(end,Math.max(1,Math.round(((e.clientX-r.left)*width/r.width-left)*end/(right-left)))))
+ }
+ return <section className="chart" data-playing={playing}><div className="chart-heading"><h2>Monthly spending</h2>
+ {(peak.now?.daily??0)>0&&<button className="peak-day" type="button" title={'Highest spending day, '+peak.day+' '+label(m)}
+   onClick={()=>set(peak.day)}>{day===peak.day?'Peak · '+short(m)+' '+peak.day:'Find peak day'}</button>}</div>
+ <small>Running total by day · {hasPrior?short(m)+' '+cash(current.at(-1)!)+' vs '+short(prev)+' '+cash(prior.at(-1)!):'No records for '+label(prev)}</small>
+ <svg ref={plot} viewBox={'0 0 '+width+' '+(bottom+26)} role="img" aria-label={summary}
+  onPointerDown={point} onPointerMove={e=>{if((!playing&&e.pointerType==='mouse')||e.buttons)point(e)}}>
+ {ticks.map((text,j)=><g key={j}><line x1={left} x2={right} y1={y(step*j)} y2={y(step*j)} stroke="var(--border)" strokeDasharray="3 4"/>
+ <text x={left-9} y={y(step*j)+4} textAnchor="end">{text}</text></g>)}
+ {(width<340?[1,10,20,end]:[1,5,10,15,20,25,end]).map(j=><text key={j} x={x(j)} y={bottom+20} textAnchor="middle">{j}</text>)}
+ <defs><clipPath id={mask}><rect width={playing?x(day):width} height={bottom+10}/></clipPath></defs>
+ <g clipPath={'url(#'+mask+')'}>
+ <polygon points={line(current)+' '+x(current.length-1)+','+bottom} fill="var(--accent)" opacity=".065"/>
+ {hasPrior&&<polyline points={line(prior)} fill="none" stroke="var(--blue)" strokeDasharray="6 5"/>}
+ <polyline points={line(current)} stroke="var(--navy)" strokeLinejoin="round" fill="none"/>
+ </g>
+ {now&&<circle cx={x(day)} cy={y(now.total)} r="13" fill="var(--navy)" opacity=".13"/>}
+ <line x1={x(day)} x2={x(day)} y1="10" y2={bottom} stroke="var(--muted)"/>
+ {before&&<circle cx={x(day)} cy={y(before.total)} r="4" fill="var(--blue)"/>}
+ {now&&<circle cx={x(day)} cy={y(now.total)} r="5" fill="var(--navy)"/>}
  </svg>
- <div className="legend"><span>{label(m)}</span>{has&&<span>{label(prev)}</span>}</div>
- {i!==undefined&&<div className="tip">Day {i} {a[i]!=null&&' · '+label(m)+' '+cash(a[i])}{has&&b[i]!=null&&' · '+label(prev)+' '+cash(b[i])}</div>}
- </section>
+ <div className="legend" aria-label="Running totals through selected day"><span>{short(m)} {now?cash(now.total):'—'}</span>{hasPrior&&<span>{short(prev)} {before?cash(before.total):'—'}</span>}</div>
+ <div className="playhead">
+ <button className="playMonth" type="button" onClick={()=>{if(!playing)seek(1);play(!playing)}}>
+ <svg aria-hidden="true" viewBox="0 0 16 16"><path fill="currentColor" d={playing?'M3 2H7V14H3ZM9 2H13V14H9Z':'M3 1L14 8L3 15Z'}/></svg>
+ {playing?'Stop':'Replay month'}</button>
+ <label className="daySelect">Day {day}<input type="range" min="1" max={end} value={day}
+  aria-label="Inspect spending day" aria-valuetext={valueText} onChange={e=>set(+e.target.value)}/></label></div>
+ <small aria-live={playing?"off":"polite"} className="daily">Spent that day · {short(m)} {now?cash(now.daily):'—'}{hasPrior&&' / '+short(prev)+' '+(before?cash(before.daily):'—')}</small>
+ <details className="dayTable"><summary>Daily spending table</summary>
+ <div tabIndex={0} role="region" aria-label="Scrollable spending data">
+ <table><caption>{summary} A dash marks a day outside the month.</caption>
+ <thead><tr><th scope="col">Day</th><th scope="col">{short(m)} spent</th><th scope="col">{short(m)} total</th>
+ {hasPrior&&<><th scope="col">{short(prev)} spent</th><th scope="col">{short(prev)} total</th></>}</tr></thead>
+ <tbody>{days.map(({day,now,before})=><tr key={day}><th scope="row">{day}</th>
+ <td>{now?cash(now.daily):'—'}</td><td>{now?cash(now.total):'—'}</td>
+ {hasPrior&&<><td>{before?cash(before.daily):'—'}</td><td>{before?cash(before.total):'—'}</td></>}</tr>)}</tbody></table>
+ </div></details></section>
 }

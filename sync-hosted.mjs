@@ -1,4 +1,7 @@
 import {readFileSync,writeFileSync,copyFileSync,readdirSync} from 'node:fs'
+import {build} from 'esbuild'
+// The existing runtime image already includes dist. Keep the verifier out of browser assets.
+await build({entryPoints:['passkeys.mjs'],outfile:'dist/passkeys.mjs',bundle:true,platform:'browser',format:'esm',target:'es2022',minify:true,legalComments:'inline'})
 const read=p=>readFileSync(p,'utf8')
 const server=read('server.mjs')
 const validation=server.slice(server.indexOf('function valid('),server.indexOf('async function body('))

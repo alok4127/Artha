@@ -27,7 +27,7 @@ export function preflight(root){
  else try{problems.push(...lockIssues(manifest,JSON.parse(readFileSync(lockPath,'utf8'))))}catch{problems.push('Package lockfile could not be parsed.')}
  try{
   const gitRoot=execFileSync('git',['rev-parse','--show-toplevel'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()
-  if(resolve(gitRoot)!==resolve(root))problems.push('Main project must have its own private source repository.')
+  if(resolve(gitRoot)!==resolve(root))problems.push('Main project must be the root of its source repository.')
  }catch{problems.push('Main project is not under Git version control.')}
  return problems
 }
