@@ -8,18 +8,20 @@ export async function market(path,request=fetch){
  const cached=cache.get(url)
  if(cached&&Date.now()-cached.time<300000)return cached
  try{
-  async function load(source){
-   const endpoint=new URL(source)
-   if(endpoint.origin!=='https://api.mfapi.in'||!endpoint.pathname.startsWith('/mf/'))throw Error()
-   const res=await request(endpoint.href,{signal:AbortSignal.timeout(5500),redirect:'error',headers:{Accept:'application/json'}})
+  async function load(latest){
+   const options={signal:AbortSignal.timeout(5500),redirect:'error',headers:{Accept:'application/json'}}
+   // User input is always a query value or one numeric path component.
+   const res=search
+    ?await request('https://api.mfapi.in/mf/search?q='+encodeURIComponent(q),options)
+    :await request('https://api.mfapi.in/mf/'+encodeURIComponent(code)+(latest?'/latest':''),options)
    if(!res.ok)throw Error()
    const data=await res.json()
    if(!search&&!data?.data?.length)throw Error()
    return data
   }
-  const value=await load(url).catch(err=>{
+  const value=await load(true).catch(err=>{
    if(search)throw err
-   return load('https://api.mfapi.in/mf/'+code)
+   return load(false)
   })
   let result
   if(search){

@@ -173,7 +173,16 @@ export function service(file,{origin='',invite='',env=process.env,deliver=fetch,
      }catch{fail(row);reject(401,'Passkey verification failed. Start again or use your account password.')}
     }
     // Both credential types must unlock the account vault before a session is issued.
-    const {key,signIn}=passLogin?await verifyLoginKey():{key:await makeKey(password,salt)}
+    const passwordKey=async()=>({key:await makeKey(password,salt)})
+    const credentials=new Map([
+     ['/api/login',passwordKey],['/api/register',passwordKey],
+     ['/api/reset',passwordKey],['/api/rotate',passwordKey],
+     ['/api/passkey-login',verifyLoginKey],
+    ])
+    const authenticate=credentials.get(url)
+    if(!authenticate)reject(403,'Unknown credential method.')
+    const {key,signIn}=await authenticate()
+    if(passLogin&&!signIn)reject(401,'A verified passkey is required.')
     const bundle=recovery(key)
     let state={},browser,alert=false
     async function logAccess(current,oldKey){
