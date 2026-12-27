@@ -85,3 +85,8 @@ dialog .masthead em{font-size:15px}
   .stats>div>span svg {width:22px;height:22px;padding:4px}
 }
 @media print { .stats>div>span svg {display:none} }
+.masthead .engraving{display:none}
+@media screen and (min-width:1000px){
+ #root>.masthead .engraving{display:block;position:absolute;top:42%;right:calc(50% + var(--rail) / 2 + 110px);width:clamp(85px,10vw,160px);height:auto;transform:translateY(-50%);opacity:.48;pointer-events:none}
+ #root>.masthead .engraving:last-child{right:auto;left:calc(50% - var(--rail) / 2 + 110px);transform:translateY(-50%) scaleX(-1)}
+}

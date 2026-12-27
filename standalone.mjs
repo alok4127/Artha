@@ -1,5 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {Script} from 'node:vm'
+import {checkBuild} from './public-assets.mjs'
+checkBuild('dist')
 const read=path=>readFileSync('dist/'+path,'utf8')
 const page=read('index.html').replace(/<link[^>]+rel="(?:manifest|icon)"[^>]*>/g,'').replace(/<link rel="stylesheet" crossorigin href="\/(.*?)">/,(_,p)=>'<style>'+read(p)+'</style>')
 // Vite emits an import.meta.url reference for the served CSV worker. Offline mode never starts that worker.
