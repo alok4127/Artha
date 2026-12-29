@@ -49,7 +49,7 @@ export default function Editor({edit,book,month,close,save,testing,mode}:{mode:s
   }catch(e){fail((e as Error).message)}finally{processing(false);busy(false)}
  }
  return <dialog aria-labelledby="edit-title" ref={dialog} onCancel={e=>saving?e.preventDefault():close()}>
- <small className="editorMode">{mode}{mode==='Sample data'?' · Temporary changes':''}</small><div className="row"><h2 id="edit-title">{kind==='import'?'Import transactions':(index>=0||key?'Edit ':'New ')+kind}</h2><button disabled={saving} aria-label="Close" onClick={close}><X/></button></div>
+ <small className="editorMode">{mode}{mode==='Sample data'?' (temporary changes)':''}</small><div className="row"><h2 id="edit-title">{kind==='import'?'Import transactions':(index>=0||key?'Edit ':'New ')+kind}</h2><button disabled={saving} aria-label="Close" onClick={close}><X/></button></div>
  {kind==='transaction'&&tx&&<Fraud tx={tx}/>}
  <form aria-busy={saving} onChange={e=>{
   fail('')
@@ -100,9 +100,9 @@ export default function Editor({edit,book,month,close,save,testing,mode}:{mode:s
  <label className="drop"><Upload/> Choose CSV<input disabled={saving} type="file" accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0];if(file)read(file);e.target.value=''}}/></label>
  </>}
  {reading&&<div role="status">Checking dates, amounts and duplicates…<progress aria-label="Checking statement"/></div>}
- {rows.length>0&&<small role="status">Income {cash(amounts.income)} · Spending {cash(amounts.expenses)} · Net {cash(amounts.savings)}</small>}
+ {rows.length>0&&<small role="status">Income {cash(amounts.income)}, Spending {cash(amounts.expenses)}, Net {cash(amounts.savings)}</small>}
  {!!skip&&<p role="status">{skip} matching records skipped. {!rows.length&&'Nothing to add.'}</p>}
- {!!rows.length&&<><strong>{rows.length} new transactions</strong>{rows.length>100&&<div className="row"><button type="button" disabled={offset===0} onClick={()=>offsetTo(offset-100)}>Previous</button><span>{offset+1}–{Math.min(offset+100,rows.length)}</span><button disabled={offset+100>=rows.length} type="button" onClick={()=>offsetTo(offset+100)}>Next</button></div>}<div key={offset} className="preview" role="region" aria-label="Transactions to import" tabIndex={0}>{rows.slice(offset,offset+100).map((r,i)=><div className="line" key={i}><span>{r.name}<small>{r.date} · {r.category}</small>{notes.get(r)?.map(n=><small className="warning" key={n}>{n}</small>)}</span>{cash(r.amount)}</div>)}</div></>}
+ {!!rows.length&&<><strong>{rows.length} new transactions</strong>{rows.length>100&&<div className="row"><button type="button" disabled={offset===0} onClick={()=>offsetTo(offset-100)}>Previous</button><span>{offset+1}–{Math.min(offset+100,rows.length)}</span><button disabled={offset+100>=rows.length} type="button" onClick={()=>offsetTo(offset+100)}>Next</button></div>}<div key={offset} className="preview" role="region" aria-label="Transactions to import" tabIndex={0}>{rows.slice(offset,offset+100).map((r,i)=><div className="line" key={i}><span>{r.name}<small>{r.date}, {r.category}</small>{notes.get(r)?.map(n=><small className="warning" key={n}>{n}</small>)}</span>{cash(r.amount)}</div>)}</div></>}
  </>:<fieldset hidden={removing} disabled={removing||saving}>
  {kind==='transaction'&&<><label>Type<select value={credit?'Income':'Expense'} onChange={e=>{toggle(e.target.value==='Income');setCat('')}}><option>Expense</option><option>Income</option></select></label><label>Date<input name="date" required type="date" defaultValue={tx?.date||month+'-01'}/></label></>}
  {kind!=='budget'&&<label>{kind==='goal'?'Goal name':'Description'}<input required maxLength={512} name="name" defaultValue={g?.name||tx?.name}/></label>}

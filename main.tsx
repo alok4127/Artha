@@ -23,7 +23,7 @@ import {AccountForm,api,loadPersonal,clearWriteKey,type Account} from './Account
 import {Analysis} from './Analysis'
 import {insights} from './insights'
 import {useEffect,useState,useMemo,useRef} from 'react'
-import {Moon,Sun,Compass,LayoutDashboard,ArrowLeftRight,Wallet,Target,FileText,ChevronDown,ArrowUpRight,Plus,Upload,Menu,X,ChevronRight,TrendingUp} from 'lucide-react'
+import {Moon,Sun,Compass,LayoutDashboard,ArrowLeftRight,Wallet,Target,FileText,ChevronDown,Plus,Upload,Menu,X,TrendingUp} from 'lucide-react'
 import {demo,empty,type Book} from './ledger'
 import {cash,pad,monthDate,projection} from './finance'
 import Editor,{type Edit} from './Editor'
@@ -113,6 +113,7 @@ function App(){
   const heading=content.current?.querySelector('h1')
   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
  }
+ useEffect(()=>{document.title=pages[page]+' | Artha'},[page])
  const previousPage=useRef(page)
  useEffect(()=>{
   if(previousPage.current===page)return
@@ -223,7 +224,7 @@ function App(){
     const status=await api('security')
     if(!active)return
     const event=status.events.find((e:{action:string,time:number})=>e.time>Date.now()-86400000&&/^(Unfamiliar|Failed verification|MFA recovery code used|Authenticator (disabled|replaced)|Sign-in passkey (added|removed)|Account password changed|Password reset|Vault key change authorised|Frequent exports)/.test(e.action))
-    if(event)warn(event.action+' · '+new Date(event.time).toLocaleString('en-IN'))
+    if(event)warn(event.action+' '+new Date(event.time).toLocaleString('en-IN'))
    }catch(error){
     if(active&&(error as {status?:number}).status===401)clear()
    }
@@ -295,26 +296,26 @@ function App(){
   if(editor){
    const action=editor.kind==='import'? (testing?'Sample replaced':(next.entries.length-b.entries.length)+' transactions imported'):
     editor.kind[0].toUpperCase()+editor.kind.slice(1)+(next.entries.length<b.entries.length||next.goals.length<b.goals.length||Object.keys(next.limits).length<Object.keys(b.limits).length?' removed':' saved')
-   notify(action+(sample?' · Temporary sample':offline?' · Saved in this browser':' · Saved to your account'))
+   notify(action+(sample?' in temporary sample data':offline?'. Saved in this browser':'. Saved to your account'))
   }
   edit(undefined)
  }
  const data=useMemo(()=>monthly(b,m),[b,m])
  const {rows,current:t,goals,need,budgets}=data
  const add=()=>edit({kind:'transaction'})
- const modeLabel=sample?'Sample data':offline?'Private · Offline':'Private · Account'
+ const modeLabel=sample?'Sample data':offline?'Private offline records':'Private account'
  const modeDetail=sample?'Changes reset on reload':offline?'Encrypted in this browser':'Encrypted account storage'
- const goalTable=<section className="goals"><div className="row"><h2>Savings goals</h2>{!page&&<button onClick={()=>navigate(3)}>View all <ArrowUpRight size={17}/></button>}</div>
+ const goalTable=<section className="goals"><div className="row"><h2>Savings goals</h2>{!page&&<button onClick={()=>navigate(3)}>View all</button>}</div>
  {b.goals.length?<><div className="goal headings"><span>Goal</span><span>Saved</span><span>Target</span><span>Progress</span><span>Due date</span></div>
  {b.goals.slice(0,page?undefined:2).map((g,i)=>{
  const p=Math.min(100,Math.floor(100*g.saved/g.target)),a=goals[i]
- return <button className="goal" key={i} onClick={()=>edit({kind:'goal',index:i})}><span>{g.name}<small>{a.remaining?(a.months>0?cash(a.monthly)+' / month':(a.months<0?'Overdue · ':'Due now · ')+cash(a.remaining)):'Reached'}</small></span><span>{cash(g.saved)}</span><span>{cash(g.target)}</span><span><Bar value={p}/>{p}%</span><span>{period(g.due)}</span></button>
+ return <button className="goal" key={i} onClick={()=>edit({kind:'goal',index:i})}><span>{g.name}<small>{a.remaining?(a.months>0?cash(a.monthly)+' / month':(a.months<0?'Overdue, ':'Due now, ')+cash(a.remaining)):'Reached'}</small></span><span>{cash(g.saved)}</span><span>{cash(g.target)}</span><span><Bar value={p}/>{p}%</span><span>{period(g.due)}</span></button>
  })}</>:<button className="empty" onClick={()=>edit({kind:'goal'})}>Set your first savings goal <Plus/></button>}</section>
  const indices=useMemo(()=>new Map(b.entries.map((e,i)=>[e,i])),[b])
  const matching=page!==1?[]:rows.filter(e=>(!filter||filter===e.category)&&e.name.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date))
  const name=sample?'Alok Ramteke':user?.name||'Private records'
  const initials=name.split(/\s+/).map(s=>s[0]).slice(0,2).join('').toUpperCase()
- const greeting=sample?'evening':now.getHours()<12?'morning':now.getHours()<17?'afternoon':'evening'
+ const greeting=now.getHours()<12?'morning':now.getHours()<17?'afternoon':'evening'
  const actions=['','transaction','budget','goal'] as const
  useEffect(()=>{
   if(!replacement)return
@@ -326,7 +327,7 @@ function App(){
  return <>
  {!menu&&<button className="skipContent" onClick={()=>{scrollToStart();focusHeading()}}>Skip to content</button>}
  <Brand/>
- <div className={'recordMode'+(sample?' sampleMode':'')}>
+ <div role="status" className={'recordMode'+(sample?' sampleMode':'')}>
  {sample?<FlaskConical size={17}/>:<LockKeyhole size={16}/>}<span><b>{modeLabel}</b><small>{modeDetail}</small></span>
  </div>
  <aside data-compact={railCompact} id="main-navigation" ref={drawer} className={menu?'open':''} role={menu?'dialog':undefined} aria-modal={menu||undefined} aria-label="Navigation">
@@ -336,7 +337,7 @@ function App(){
  <nav aria-label="Main">{pages.map((title,i)=>{const Icon=icons[i];return <button key={title} title={title} aria-label={title} aria-current={page===i?'page':undefined} onClick={()=>i===6?guide(0):navigate(i)}><Icon/>{title}</button>})}</nav>
  <div className="account"><div className="avatar">{initials}</div><div style={{overflowWrap:'anywhere',minWidth:0}}>{name}<small>{modeLabel}</small></div></div>
  <AppearanceSwitch/>
- <button className="switch" title={sample?'Use my records':'View sample data'} aria-label={sample?'Use my records':'View sample data'} onClick={switchBook}>{sample?'Use my records':'View sample data'} <ArrowUpRight size={16}/></button>
+ <button className="switch" title={sample?'Use my records':'View sample data'} aria-label={sample?'Use my records':'View sample data'} onClick={switchBook}>{sample?'Use my records':'View sample data'}</button>
 
  {user&&<button className="switch" title="Sign out" aria-label="Sign out" onClick={logout}>Sign out <ExitIcon size={16}/></button>}
  </aside>
@@ -347,26 +348,34 @@ function App(){
  <div className="actions">{page===0&&<button className="outline" onClick={add}><Plus size={17}/>New transaction</button>}{(page===4||page===1)&&<button className="outline" onClick={()=>guide(page===4?0:1)}><Compass size={17}/>{page===4?'Investment guide':'Check payment'}</button>}{page<2&&<button key={page} className={page?'outline':'primary'} onClick={()=>{if(!user){intend(true);switchBook();return}if(sample)switchBook();edit({kind:'import'})}}><Upload size={17}/>{sample?'Import private CSV':'Import CSV'}</button>}
  {page>0&&page<4&&<button className="primary" onClick={()=>edit({kind:actions[page] as Edit['kind']})}><Plus size={17}/>New {actions[page]}</button>}
  {page===5&&<button className="primary" onClick={()=>sample?window.print():confirmPrint(true)}>Print report</button>}</div></header>
- <article key={page+'-'+m+sample}>
+ <article data-screen={pages[page]} key={page+'-'+m+sample}>
  {warning&&!sample&&page!==7&&<div className="fraud" role="status">{warning} <button onClick={()=>{warn('');navigate(7)}}>Review security activity</button></div>}
  {message&&<div role="alert" className="loss">{message}</div>}
  {feedback&&<div className="feedback" role="status">{feedback}</div>}
- {page===1&&sample&&<div className="notice"><button onClick={()=>{test(true);edit({kind:'import'})}}>Test CSV with a sample statement <ArrowUpRight size={15}/></button></div>}
+ {page===1&&sample&&<div className="notice"><button onClick={()=>{test(true);edit({kind:'import'})}}>Test CSV with a sample statement</button></div>}
  {(page===0||page===5)&&<>
  <MonthlySummary data={data} navigate={navigate} add={add}/>
  <div className="grid"><Chart rows={b.entries} m={m}/><Breakdown data={data} select={name=>{navigate(1);select(name)}} add={add}/></div></>}
  {(page===0||page===3)&&goalTable}
  {(page===1||page===6)&&<Fraud/>}
  {page===1&&<section><div className="row filters"><input type="search" aria-label="Search transactions" placeholder="Search transactions" value={q} onChange={e=>search(e.target.value)}/><select aria-label="Category filter" value={filter} onChange={e=>select(e.target.value)}><option value="">All categories</option>{Array.from(new Set(rows.map(e=>e.category))).map(c=><option key={c}>{c}</option>)}</select></div>
- <small role="status">{matching.length} of {rows.length} transactions{matching.length>0?' · Select a row to edit':''}</small>
- {matching.map((e,i)=><button key={i} className="line" onClick={()=>edit({kind:'transaction',index:indices.get(e)})}><span>{e.name}<small>{e.date} · {e.category}</small>{flags.has(e)&&<small className="warning">Review · {flags.get(e)![0].split(".")[0]}</small>}</span><b className={e.amount>0?'gain':''}>{e.amount>0?'+':''}{cash(e.amount)}</b><ChevronRight size={17}/></button>)}
- {!matching.length&&(rows.length?<button className="empty" onClick={()=>{select('');search('')}}>No matches · Clear filters</button>:<button className="empty" onClick={add}>Add your first transaction for {period(m)} <Plus/></button>)}</section>}
- {page===2&&<section><h2>Monthly limits</h2><p>Limits repeat each month. Spending comes from the selected month.</p>
+ <div className="ledger-count" role="status">
+  <span>{matching.length} of {rows.length} transactions</span>
+  {matching.length>0&&<strong>Net {cash(matching.reduce((total,row)=>total+row.amount,0))}</strong>}
+ </div>
+ {matching.length>0&&<small>Select a transaction to edit it.</small>}
+ {matching.map((e,i)=><button key={i} className="line" onClick={()=>edit({kind:'transaction',index:indices.get(e)})}><span>{e.name}<small>{e.date}, {e.category}</small>{flags.has(e)&&<small className="warning">Review {flags.get(e)![0].split(".")[0]}</small>}</span><b className={e.amount>0?'gain':''}>{e.amount>0?'+':''}{cash(e.amount)}</b></button>)}
+ {!matching.length&&(rows.length?<button className="empty" onClick={()=>{select('');search('')}}>No matches. Clear filters</button>:<button className="empty" onClick={add}>Add your first transaction for {period(m)} <Plus/></button>)}</section>}
+ {page===2&&<section><h2>Monthly limits</h2>
+ {budgets.length>0&&<p className="limit-summary">
+   <strong>{cash(budgets.reduce((sum,b)=>sum+b.spent,0))}</strong> spent against {cash(budgets.reduce((sum,b)=>sum+b.limit,0))} in budgeted categories for {period(m)}.
+ </p>}
+ <small>Limits repeat each month. Select a category to change its limit.</small>
  {budgets.map(({name,spent,limit,left})=><button className={'line budget'+(left<0?' exceeded':'')} key={name} onClick={()=>edit({kind:'budget',key:name})}>
- <span>{name}<small>{cash(spent)} of {cash(limit)} · {Math.floor(100*spent/limit)}% used</small></span><Bar value={100*spent/limit}/><b className={left<0?'loss':''}>{left===0?'At limit':cash(Math.abs(left))+(left<0?' over':' left')}</b></button>)}
+ <span>{name}<small>{cash(spent)} of {cash(limit)} ({Math.floor(100*spent/limit)}% used)</small></span><Bar value={100*spent/limit}/><b className={left<0?'loss':''}>{left===0?'At limit':cash(Math.abs(left))+(left<0?' over':' left')}</b></button>)}
  {!Object.keys(b.limits).length&&<button className="empty" onClick={()=>edit({kind:'budget'})}>Set a monthly limit <Plus/></button>}</section>}
  {page===3&&<GoalBands b={b} m={m}/>}
- {page===3&&need>0&&<section><h2>Monthly savings plan</h2><p>From {period(m)}, your goals need {cash(need)} per month at the current pace. {t.savings>=need?cash(t.savings-need)+' remains after goals.':'The gap is '+cash(need-t.savings)+' based on this month’s savings.'}</p><small>Equal contributions start next month. Amounts due now or overdue count in full. This estimate uses recorded savings and excludes future bills. Update saved amounts manually.</small><button className="guideLink" onClick={()=>navigate(4,true)}>Plan by deadline <ArrowUpRight size={16}/></button></section>}
+ {page===3&&need>0&&<section><h2>Monthly savings plan</h2><p>From {period(m)}, your goals need {cash(need)} per month at the current pace. {t.savings>=need?cash(t.savings-need)+' remains after goals.':'The gap is '+cash(need-t.savings)+' based on this month’s savings.'}</p><small>Equal contributions start next month. Amounts due now or overdue count in full. This estimate uses recorded savings and excludes future bills. Update saved amounts manually.</small><button className="guideLink" onClick={()=>navigate(4,true)}>Plan by deadline</button></section>}
  {page===4&&<Portfolio planning={planning} book={b} save={save} id={sample?undefined:user?.id} sample={sample} online={online} enable={()=>allowOnline(true)} offline={offline}>
  <Planner key={user?.version} b={b} m={m}/>
  <Invest key={insights(b,m).balance} available={Math.max(0,insights(b,m).balance)}/>
@@ -374,7 +383,7 @@ function App(){
  {page===5&&<ReportReview data={data}/>}
  {page===6&&<Guide b={b} m={m} go={navigate} tab={tab} start={start}/>}
  {(page===3||page===5)&&<Analysis b={b} m={m} page={page}/>}
- {page===0&&<div className="guideLink"><button onClick={()=>guide(0)}><Compass size={18}/>Financial guide</button><button onClick={()=>guide(1)}>Check a payment <ArrowUpRight size={16}/></button></div>}
+ {page===0&&<div className="guideLink"><button onClick={()=>guide(0)}><Compass size={18}/>Financial guide</button><button onClick={()=>guide(1)}>Check a payment</button></div>}
  {page===7&&(user&&!offline&&!sample?<SecurityCentre user={user} clear={code=>{clear();replaceCode(code||"")}} rotate={()=>prompt(true)} online={online} allowOnline={allowOnline} backup={()=>navigate(5)} rekey={()=>rekey(true)}/>:<section><h2>Account protection</h2><p>{offline?'The standalone edition has local vault encryption only. Open the account edition for session and authenticator controls.':'Open your personal records to manage authenticator codes, active sessions, encrypted backups and privacy.'}</p>{!offline&&<button className="primary" onClick={switchBook}>Use my records</button>}</section>)}
  {page===5&&!sample&&printing&&<dialog ref={printPanel} aria-label="Confirm private report print" onCancel={e=>{if(printBusy)e.preventDefault();else confirmPrint(false)}} className="protection private-print-confirm"><h2>Confirm private report print</h2><p>Printed reports and PDFs contain readable financial data. Only use a trusted printer or destination. Use this button for private reports. Browser shortcuts may produce a blank page.</p>
  <form onSubmit={async e=>{
@@ -403,8 +412,8 @@ function Invest({available}:{available:number}){
  const paid=Math.round(amount*100)*12*years,total=projection(Math.round(amount*100),rate,years*12)
  return <section><h2>Monthly investment planner</h2><p>{cash(available)} of estimated monthly savings remains after planned goal contributions. Try a monthly amount and compare outcomes.</p>
  <div className="fields"><label>Monthly amount (₹)<input type="number" step=".01" min="0" value={amount} onChange={e=>set(Math.max(0,Math.min(1e9,+e.target.value)))}/></label>
- <label>Years · {years}<input type="range" min="1" max="40" value={years} onChange={e=>time(+e.target.value)}/></label>
- <label>Assumed annual return · {rate}%<input type="range" min="-20" max="25" step=".5" value={rate} onChange={e=>change(+e.target.value)}/></label></div>
+ <label>{years} {years===1?'year':'years'}<input type="range" min="1" max="40" value={years} onChange={e=>time(+e.target.value)}/></label>
+ <label>Assumed annual return of {rate}%<input type="range" min="-20" max="25" step=".5" value={rate} onChange={e=>change(+e.target.value)}/></label></div>
  {Math.round(amount*100)>available&&<p className="loss">This amount exceeds the remaining monthly savings.</p>}
  <div className="line">Contributions<b>{cash(paid)}</b></div><div className="line">Estimated change<b className={total>paid?'gain':total<paid?'loss':''}>{cash(total-paid)}</b></div><div className="line">Projected balance<b>{cash(total)}</b></div>
  <p>Illustration only. Assumes month-end contributions and a constant annual rate divided by 12. Excludes fees, taxes and inflation. Actual returns can vary.</p></section>

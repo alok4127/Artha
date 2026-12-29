@@ -20,7 +20,7 @@ export function Planner({b,m}:{b:Book,m:string}){
  </div>
  {capacity>base&&<p className="loss">This scenario requires {cash(capacity-base)} more per month than recorded savings.</p>}
  {reserve>capacity&&<p className="loss">The cash reserve exceeds the amount available.</p>}
- {schedule.map((g,i)=><div className="line" key={i}><span>{g.name} · {periodName(g.due)}
+ {schedule.map((g,i)=><div className="line" key={i}><span>{g.name} due {periodName(g.due)}
  <small>{g.months<=0?'Due now or overdue. ':''}{g.gap?cash(g.gap)+' short at this pace. '+(g.duration&&g.duration<=1200?'Estimated finish in '+periodName(m,g.duration)+'.':''):'Covered at this pace.'}</small>
  <small>{g.gap?'To close the gap, find another '+cash(g.monthly-g.allocated)+(g.months>0?' monthly.':' now.'):g.months>0?'A '+loss+'% drop just before the deadline would leave a gap of '+cash(Math.round(g.target*loss/100))+ ' if the whole goal were invested.':'Set aside the balance now.'}</small></span>
  <b>{cash(g.allocated)}{g.months>0?' / month':' now'}</b></div>)}

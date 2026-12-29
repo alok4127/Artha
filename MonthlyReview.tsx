@@ -1,5 +1,5 @@
-import {useEffect,useRef} from 'react'
-import {ArrowDownLeft,ArrowUpRight,PiggyBank,ChevronRight,Plus} from 'lucide-react'
+import {useEffect,useRef,useState} from 'react'
+import {ChevronRight,Plus} from 'lucide-react'
 import {cash,periodName} from './finance'
 import type {Month} from './monthly'
 import {label} from './Chart'
@@ -11,12 +11,13 @@ export function Bar({value}:{value:number}){
 function change(diff:number){
  return diff===0?'Unchanged':cash(Math.abs(diff))+(diff>0?' more':' less')
 }
-const metrics=[['income','Income',ArrowDownLeft],['expenses','Expenses',ArrowUpRight],['savings','Savings',PiggyBank]] as const
+const metrics=[['income','Income'],['expenses','Expenses'],['savings','Savings']] as const
 
 export function MonthlySummary({data,navigate,add}:{data:Month,navigate:(n:number)=>void,add:()=>void}){
  const {rows,old,current,last,prev,need,afterGoals,budgets,over}=data
  const priority=over[0]??budgets[0]
  const savings=useRef<HTMLElement>(null)
+ const [compare,setCompare]=useState(false)
  const previous=useRef(current.savings)
  useEffect(()=>{
   if(previous.current===current.savings)return
@@ -26,23 +27,26 @@ export function MonthlySummary({data,navigate,add}:{data:Month,navigate:(n:numbe
   return ()=>animation?.cancel()
  },[current.savings])
  return <>
- <section className="stats" aria-label="Monthly totals">{metrics.map(([key,title,Icon])=>{
+ <section className="stats" aria-label="Monthly totals">{metrics.map(([key,title])=>{
   const diff=current[key]-last[key]
   const amount=cash(current[key])
-  return <div key={key}><span><Icon aria-hidden="true"/>{title}</span>
+  return <div key={key}><span>{title}</span>
    <strong ref={key==='savings'?savings:undefined} data-long={amount.length>11} className={current[key]<0?'loss':''}>{amount}</strong>
-   <small className={rows.length&&old.length&&diff&&key==='savings'?(diff>0?'gain':'loss'):''}>
-    {!rows.length?'No entries yet':!old.length?'No data for '+label(prev):change(diff)+' vs '+label(prev)}
+   <small className={!compare&&rows.length&&old.length&&diff&&key==='savings'?(diff>0?'gain':'loss'):''}>
+    {!rows.length?'No entries yet':!old.length?'No data for '+label(prev):compare?label(prev)+' '+cash(last[key]):change(diff)+' vs '+label(prev)}
    </small></div>
- })}</section>
+ })}
+ {rows.length>0&&old.length>0&&<button type="button" className="compare-month"
+   onClick={()=>setCompare(value=>!value)}>{compare?'Show changes':'Show '+label(prev)+' totals'}</button>}
+ </section>
  {!rows.length?<div className="monthNotes"><button onClick={add}>No transactions this month. Add one <Plus size={16}/></button></div>:
  <div className="monthNotes">
   <button onClick={()=>navigate(2)}><span>
-   {!priority?'Set a category budget':over.length?<><b className="loss">{over.length} over budget</b> · {priority.name} by {cash(-priority.left)}</>:
-    <><b>{budgets.length===1?'Within budget':'All '+budgets.length+' within budget'}</b> · {priority.name} {cash(priority.left)} left</>}
+   {!priority?'Set a category budget':over.length?<><b className="loss">{over.length} over budget</b>, {priority.name} exceeds its limit by {cash(-priority.left)}</>:
+    <><b>{budgets.length===1?'Within budget':'All '+budgets.length+' within budget'}</b>, {cash(priority.left)} left for {priority.name}</>}
   </span><ChevronRight size={16}/></button>
   <button onClick={()=>navigate(3)}><span>
-   {need?<><b className={afterGoals<0?'loss':'gain'}>{cash(Math.abs(afterGoals))} {afterGoals<0?'short':'left'}</b> · Estimated goals {cash(need)}</>:
+   {need?<><b className={afterGoals<0?'loss':'gain'}>{cash(Math.abs(afterGoals))} {afterGoals<0?'short':'left'}</b> against planned contributions of {cash(need)}</>:
    data.goals.length?'All goals funded':'Plan a savings goal'}
   </span><ChevronRight size={16}/></button>
  </div>}
@@ -52,7 +56,7 @@ export function MonthlySummary({data,navigate,add}:{data:Month,navigate:(n:numbe
 export function Breakdown({data,select,add}:{data:Month,select:(name:string)=>void,add:()=>void}){
  const {groups,expenses}=data.current
  return <section className="breakdown"><h2>Expense breakdown</h2>
- {groups.length?<><small>Share of spending · Select to review</small>
+ {groups.length?<><small>Select a category to review its share of spending.</small>
  <div className="groups">{groups.map(([name,v])=>{
   const share=100*v/expenses
   return <button key={name} onClick={()=>select(name)}><span>{name}</span><b>{cash(v)}</b>

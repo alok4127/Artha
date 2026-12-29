@@ -14,7 +14,7 @@ export function Unlock({data,done,cancel,changing}:{changing?:boolean,data:Pendi
  const setup=!('format' in data.book)
  return <dialog ref={ref} onCancel={e=>{e.preventDefault();if(!busy)cancel()}} aria-label="Artha vault">
  <Brand/><h2>{changing?'Change vault passphrase':setup?'Protect your records':'Unlock your records'}</h2>
- <p>{data.name} · {data.email}</p>
+ <p>{data.name}, {data.email}</p>
  <p>{setup?'Choose a separate passphrase from your login password. This device will encrypt your current records before saving. Save your passphrase somewhere safe. A recovery code cannot restore it.':'Enter your vault passphrase on this device. Password resets cannot unlock your vault.'}</p>
  {!setup&&data.link&&available()&&<button type="button" className="outline" disabled={busy} onClick={async()=>{
   if(!data.link||!('format' in data.book))return

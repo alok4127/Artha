@@ -58,9 +58,9 @@
  .stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px}
  .stats>div{padding:0 10px 0 0}
  .stats>div:nth-child(2){padding:0 0 0 14px}
- .stats>div:last-child{grid-column:1/-1;grid-row:1;border:0;border-bottom:1px solid var(--border);margin-bottom:14px;padding:0 0 14px}
+ .stats>div:last-of-type{grid-column:1/-1;grid-row:1;border:0;border-bottom:1px solid var(--border);margin-bottom:14px;padding:0 0 14px}
  #root .stats strong{font-size:clamp(21px,6vw,31px);margin:4px 0}
- #root .stats>div:last-child strong{font-size:34px}
+ #root .stats>div:last-of-type strong{font-size:34px}
  .stats small{font-size:12px}
  .chart svg{font-size:17px}
  .grid{gap:14px}

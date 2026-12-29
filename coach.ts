@@ -23,7 +23,7 @@ export async function interpret(question:string,engine:LocalEngine,signal:AbortS
 }
 export function goalBands(book:Book,month:string){
  const active=book.goals.map(g=>({...plan(g,month),name:g.name})).filter(g=>g.remaining>0)
- return ['Due now or overdue','Short term · 1–24 months','Long term · 25+ months'].map((title,i)=>{
+ return ['Due now or overdue','Due in 1–24 months','Due in 25 months or more'].map((title,i)=>{
   const list=active.filter(g=>(g.months<=0?0:g.months<=24?1:2)===i)
   return {title,list,monthly:list.reduce((n,g)=>n+g.monthly,0)}
  })

@@ -6,7 +6,7 @@ function Engraving(){
 }
 
 export default function Brand(){
- return <div className="masthead">
+ return <div className="masthead" role="banner">
   <Engraving/><strong>Artha</strong>
   <em>Give your money a purpose.</em><Engraving/>
  </div>

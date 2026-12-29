@@ -31,16 +31,16 @@ export function Stocks({id,signed,pickAsset}:{pickAsset:PickAsset,id?:number|str
  const asset={kind:'stock' as const,code:symbol,name:securities[symbol][0],mark:q?{key:'stock/'+symbol,price:Math.round(q.price*1e6),date:indiaDate(q.time),source:'Upstox'}:undefined}
  return <section><div className="row"><h2>NSE stocks and ETFs</h2>{signed&&<button onClick={()=>reload(refresh+1)}>Refresh</button>}</div>
  <div className="fields"><label>Stock<select value={symbol} onChange={e=>{pick(e.target.value);limit('');set('');fail('');show(undefined)}}>
- {Object.entries(securities).map(([code,[name]])=><option key={code} value={code}>{code} · {name}</option>)}</select></label>
+ {Object.entries(securities).map(([code,[name]])=><option key={code} value={code}>{code}, {name}</option>)}</select></label>
  {['BUY','SELL'].map(s=><button key={s} className={side===s?'primary':'outline'} onClick={()=>set(s)}>{s==='BUY'?'Buy':'Sell'}</button>)}</div>
  {q?<><div className="line"><b>₹{q.price.toFixed(2)}</b><span>Change ₹{q.change.toFixed(2)}</span></div>
- <p>Open ₹{q.open.toFixed(2)} · High ₹{q.high.toFixed(2)} · Low ₹{q.low.toFixed(2)} · Volume {q.volume.toLocaleString('en-IN')}</p>
- <small>Upstox · Last trade {new Date(q.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST · {Date.now()-q.time>60000?'Older trade or market closed':'Refreshes every 15 seconds'}</small></>:<p role="status">{signed?error||'Checking quote…':'Open your online records for configured Upstox quotes. Offline, private and sample views have no live feed.'}</p>}
- <div className="sources"><a href={'https://www.nseindia.com/get-quotes/equity?symbol='+encodeURIComponent(symbol)} target="_blank" rel="noreferrer">Check {symbol} on NSE ↗</a></div>
+ <p>Open ₹{q.open.toFixed(2)}, High ₹{q.high.toFixed(2)}, Low ₹{q.low.toFixed(2)}, Volume {q.volume.toLocaleString('en-IN')}</p>
+ <small>Upstox, Last trade {new Date(q.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST, {Date.now()-q.time>60000?'Older trade or market closed':'Refreshes every 15 seconds'}</small></>:<p role="status">{signed?error||'Checking quote…':'Open your online records for configured Upstox quotes. Offline, private and sample views have no live feed.'}</p>}
+ <div className="sources"><a href={'https://www.nseindia.com/get-quotes/equity?symbol='+encodeURIComponent(symbol)} target="_blank" rel="noreferrer">Check {symbol} on NSE</a></div>
  <div className="tradeActions"><button className="primary" onClick={()=>pickAsset(asset,'buy')}>Record purchase</button><button className="outline" onClick={()=>pickAsset(asset,'sell')}>Record sale</button>{q&&<button onClick={()=>pickAsset(asset,'price')}>Use quote</button>}</div>
  {side&&<><div className="fields"><label>Shares<input type="number" min="1" step="1" max="100000" value={qty} onChange={e=>count(e.target.value)}/></label>
  <label>Limit price (₹)<input type="number" min="0.01" step="0.01" value={price} onChange={e=>limit(e.target.value)}/></label></div>
- {order?<p><b>{side} {qty} × {symbol} at ₹{(+price).toFixed(2)}</b> · ₹{(+qty*+price).toLocaleString('en-IN',{minimumFractionDigits:2})} before charges. Delivery, day limit. Verify price, tick size, funds and holdings at your broker.</p>:<p>Enter a whole share count and a positive limit price with up to two decimals.</p>}
+ {order?<p><b>{side} {qty} × {symbol} at ₹{(+price).toFixed(2)}</b>, ₹{(+qty*+price).toLocaleString('en-IN',{minimumFractionDigits:2})} before charges. Delivery, day limit. Verify price, tick size, funds and holdings at your broker.</p>:<p>Enter a whole share count and a positive limit price with up to two decimals.</p>}
  {signed&&publisher&&order&&id&&approved!==JSON.stringify(order)?<form onSubmit={async e=>{
   e.preventDefault();const f=e.currentTarget
   wait(true)
@@ -48,7 +48,7 @@ export function Stocks({id,signed,pickAsset}:{pickAsset:PickAsset,id?:number|str
   catch(e){fail((e as Error).message)}finally{wait(false)}
  }}><VerifyFields/><button className="primary" disabled={checking}>Verify for broker review</button>{error&&<p role="alert">{error}</p>}</form>:signed&&publisher&&order&&id?<form onSubmit={()=>setTimeout(()=>approve(''),0)} method="post" target="_blank" rel="noreferrer noopener" action="https://kite.zerodha.com/connect/basket">
  <input type="hidden" name="api_key" value={publisher}/><input type="hidden" name="data" value={JSON.stringify(order)}/>
- <button className="primary">Review {side.toLowerCase()} on Kite ↗</button></form>:<p>Order estimate only. No broker is connected and no order is sent.</p>}
+ <button className="primary">Review {side.toLowerCase()} on Kite</button></form>:<p>Order estimate only. No broker is connected and no order is sent.</p>}
  <small>Only your broker can confirm execution. Artha does not track order status.</small></>}
  </section>
 }

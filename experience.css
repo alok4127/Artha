@@ -175,12 +175,12 @@ html #root main header .outline{border-color:var(--accent);color:var(--navy)}
 html #root article>section:not(.stats),html #root article .grid>section,html #root article .stats>div{background:var(--paper);box-shadow:0 2px 7px #00000005}
 html #root article .stats>div>span svg{color:var(--accent);background:var(--pale)}
 html #root article .stats>div:nth-child(2)>span svg{color:var(--other);background:var(--ivory)}
-html #root article .stats>div:last-child{background:var(--savings);border-color:var(--savings)}
-html #root article .stats>div:last-child :is(span,strong,small){color:#fafaf2}
-html #root article .stats>div:last-child span svg{color:#e3cf9e;background:#ffffff15}
+html #root article .stats>div:last-of-type{background:var(--savings);border-color:var(--savings)}
+html #root article .stats>div:last-of-type :is(span,strong,small){color:#fafaf2}
+html #root article .stats>div:last-of-type span svg{color:#e3cf9e;background:#ffffff15}
 html .sampleMode,html .sampleMode b,html .monthNotes button{color:var(--navy)}
 html .skipContent{background:var(--side);color:var(--railtext)}
-html #root article .stats>div:last-child .gain{color:#cae3d3!important}
+html #root article .stats>div:last-of-type .gain{color:#cae3d3!important}
 html .chart.chart svg,html .chart .legend{--navy:var(--accent);--blue:var(--other)}
 html .chart svg polygon{fill:var(--accent)}
 html .chart svg line{stroke:var(--border)}
@@ -280,4 +280,40 @@ main header .month:focus-within{outline:2px solid var(--accent)}
 @media(prefers-reduced-motion:no-preference){
  @keyframes focusEntry{from{opacity:.2;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
  .chart:fullscreen>*{animation:focusEntry .32s ease-out}
+}
+/* One monthly statement with a shared comparison control. */
+#root .stats .compare-month {grid-column:1/-1;justify-self:start;background:transparent;color:var(--accent);border:0;text-decoration:underline;text-underline-offset:4px;font-weight:600;padding:6px 2px;min-height:36px}
+@media(min-width:900px){
+ html #root article section.stats {background:var(--paper);border:1px solid var(--border);border-radius:12px;gap:0;overflow:hidden;padding:0}
+ html #root article section.stats>div {border-radius:0;box-shadow:none;border:0;padding:1.25rem 1.5rem}
+ html #root article section.stats>div:nth-child(2){border-left:1px solid var(--border)}
+ html #root article section.stats strong {font-family:inherit;font-weight:570;font-variant-numeric:tabular-nums;letter-spacing:-.022em}
+ #root article section.stats .compare-month{padding:10px 1.5rem}
+ html #root article section.stats:has(.compare-month)>div {border-bottom:1px solid var(--border)}
+}
+/* Keep filters, running totals and editable rows on one surface. */
+#root main header .month {font-family:inherit;font-weight:600;font-size:.9rem;line-height:1.5;letter-spacing:normal}
+#root .ledger-count {display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between;align-items:baseline;margin-top:1.1rem;font-variant-numeric:tabular-nums}
+#root .ledger-count strong,#root .limit-summary strong {color:var(--accent)}
+#root .limit-summary strong {font-size:1.2em;font-variant-numeric:tabular-nums}
+#root article button.line:is(:hover,:focus-visible) > span:first-child {text-decoration:underline;text-underline-offset:4px}
+#root article > details.fraud:not([open]) {border:0;background:none;box-shadow:none;padding:0}
+@media screen and (min-width:900px) {
+ html #root main article:is([data-screen="Transactions"],[data-screen="Budgets"],[data-screen="Goals"],[data-screen="Security Centre"]) > section:not(.protection):not(.fraud) {
+   background:transparent;box-shadow:none;border-radius:0;border:0;border-top:1px solid var(--border);padding:1.35rem 0;margin-top:1rem
+ }
+ #root article[data-screen="Goals"] h2,#root article[data-screen="Budgets"] h2 {font-family:inherit;font-size:1.25rem;font-weight:600;letter-spacing:normal}
+}
+main header h1 {letter-spacing:-.025em}
+main article h2 {letter-spacing:-.016em}
+
+/* Juniper frames the ledger. Peach identifies the main action. */
+@media screen {
+  html #root > .masthead { background-image:linear-gradient(115deg,#f3f4eb,#a7cfbc) }
+  html[data-theme=dark] #root > .masthead { background-image:linear-gradient(115deg,#193126,#294935) }
+  #root #main-navigation { background-image:linear-gradient(155deg,#32634c,#13261d 79%) }
+  html #root article section.stats > div:nth-child(3) { background-image:linear-gradient(125deg,#32634c,#13261d) }
+  #root main button.primary:not(:hover):not(:disabled) {
+    background:#f2b49f; color:#1a2a20; border-color:#996450
+  }
 }

@@ -98,19 +98,19 @@ export function SecurityCentre({user,clear,rotate,backup,rekey,online,allowOnlin
  {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
  <section className="protection"><div className="row"><h2>Account protection</h2><button onClick={()=>{fail('');load()}}>Refresh</button></div>
  {s&&<p>{s.required?'Verified email and authenticator are required.':'Development mode — synthetic records only.'} {s.auditConfigured?'Separate security audit recording is configured.':'Separate security audit recording is not configured.'}</p>}
- {s&&<><p>{user.email} · {s.verified?'Verified':s.mail?'Unverified':'Email verification unavailable'}</p>
+ {s&&<><p>{user.email}, {s.verified?'Verified':s.mail?'Unverified':'Email verification unavailable'}</p>
  {!s.verified&&s.mail&&<><button onClick={()=>choose('email')}>Send verification email</button> <button onClick={()=>choose('verify')}>Enter email code</button></>}
- <p>Authenticator · {s.mfa?'On · '+s.remaining+' spare codes left':'Off'}</p>
+ <p>Authenticator, {s.mfa?'On '+s.remaining+' spare codes left':'Off'}</p>
  {(!enrollment||!s.mfa)&&<button disabled={s.required&&!s.verified} className="primary" onClick={()=>choose(s.mfa&&!s.required?'disable':'setup')}>{s.mfa?(s.required?'Replace authenticator':'Disable authenticator'):'Set up authenticator'}</button>}
  {enrollment&&s.verified&&s.mfa&&<button className="primary" onClick={onContinue}>Continue to your vault</button>}
  {enrollment&&<p>Verify your email and finish authenticator setup before accessing financial records.</p>}
  {!enrollment&&<>
  {s.mfa&&<div><button onClick={()=>choose('spares')}>Replace MFA recovery codes</button></div>}
  <p>Use a fresh code for each action. Codes change every 30 seconds. If you lose your phone, sign in with a spare code and use another to {s.required?'replace your authenticator':'disable MFA'}. Keep at least two spare codes. Without your authenticator or unused codes you can lose access.</p>
- <p>Sign-in passkey · {s.passkey?'Active':'Not linked'}</p>
+ <p>Sign-in passkey, {s.passkey?'Active':'Not linked'}</p>
  <small>Use a passkey instead of your password at sign-in. MFA and vault unlock are separate. Changing or resetting your account password removes this link.</small>
  {s.passkey?<button ref={passkeyControl} onClick={()=>choose('passkey-remove')}>Remove sign-in passkey</button>:supportsPasskeys()?<button ref={passkeyControl} onClick={()=>choose('passkey-add')}>Add sign-in passkey</button>:<small>Open Artha on localhost or HTTPS in a browser with passkey support.</small>}
- <p>Vault passkey · {s.deviceLinked?'Linked':'Not linked'}</p>
+ <p>Vault passkey, {s.deviceLinked?'Linked':'Not linked'}</p>
  {s.deviceLinked?<button onClick={()=>choose('unlink')}>Remove device PIN / biometric unlock</button>:available()?<button onClick={()=>choose('device')}>Link device PIN / biometric unlock</button>:<small>Use a compatible secure browser.</small>}
  <div><button onClick={()=>choose("password")}>Change account password</button></div>
  <button onClick={rotate}>Replace password recovery code</button></>}</>}
@@ -126,7 +126,7 @@ export function SecurityCentre({user,clear,rotate,backup,rekey,online,allowOnlin
  <div className="row"><button onClick={backup}>Encrypted backups</button><button onClick={rekey}>Change vault passphrase</button></div></section>
  {s&&<section className="protection"><h2>Recent security activity</h2>
  {s.events.length===0&&<p>No recorded events yet.</p>}
- {s.events.map((x,i)=><div key={i} className="line"><span>{x.action}<small>{x.device} · {stamp(x.time)}</small></span></div>)}</section>}
+ {s.events.map((x,i)=><div key={i} className="line"><span>{x.action}<small>{x.device}, {stamp(x.time)}</small></span></div>)}</section>}
  <section className="protection"><h2>Account deletion</h2><p>Remove your account, its active sessions and synced records.</p><button className="loss" onClick={()=>choose('delete')}>Delete account</button></section>
  </>}
  </>

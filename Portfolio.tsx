@@ -26,7 +26,7 @@ function Gold({online,pick}:{online:boolean,pick:PickAsset}){
  <label>Purity<select value={code} onChange={e=>select(e.target.value)}>{Object.entries(metals).map(([k,name])=><option key={k} value={k}>{name}</option>)}</select></label>
  {error&&<p role="status">{error}</p>}
  {quote&&<><div className="line"><span>Indicative value per gram</span><b>{cash(Math.round(price/10000))}</b></div>
- <small>Gold API · {new Date(quote.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST<br/>Frankfurter · USD/INR {quote.rate} on {quote.fxDate}</small>
+ <small>Gold API, {new Date(quote.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST<br/>Frankfurter, USD/INR {quote.rate} on {quote.fxDate}</small>
  <p>International spot converted to rupees and adjusted for purity. Excludes local premiums, taxes, making charges and resale differences.</p></>}
  <div className="tradeActions"><button className="primary" onClick={()=>pick(asset,'buy')}>Record purchase</button><button className="outline" onClick={()=>pick(asset,'sell')}>Record sale</button>{quote&&<button onClick={()=>pick(asset,'price')}>Use price</button>}</div>
  </section>
@@ -59,8 +59,8 @@ export default function Portfolio({book,save,id,sample,online,enable,offline,chi
  {page===0&&<section className="hold">
  {status&&<p role="status">{status}</p>}
  {form?<><div className="row"><h2>{form.mode==='price'?'Update valuation':form.mode==='buy'?'Record purchase':'Record sale'}</h2><button disabled={busy} onClick={()=>go(0)}>Cancel</button></div>
- <p><b>{form.asset.name}</b> · {form.asset.code}</p>
- {held&&<p>{units(held.qty)} {held.kind==='gold'?'grams':'units'} held · Cost {cash(held.cost)}</p>}
+ <p><b>{form.asset.name}</b>, {form.asset.code}</p>
+ {held&&<p>{units(held.qty)} {held.kind==='gold'?'grams':'units'} held, Cost {cash(held.cost)}</p>}
  {form.mode!=='buy'&&!held?<p>No open holding. Record a purchase first.</p>:
  <form onSubmit={e=>{
   e.preventDefault();if(busy)return
@@ -102,12 +102,12 @@ export default function Portfolio({book,save,id,sample,online,enable,offline,chi
  {!open.length&&<p>All positions closed. Review past purchases and sales in History.</p>}
  {complete&&<div className="line">Unrealised change<b>{cash(value-cost)}</b></div>}
  <div className="line">Realised change<b>{cash(realised)}</b></div>
- <small>All dates · Average cost with paise rounding. Values use the dates shown below. Excludes dividends and tax adjustments.</small>
+ <small>Average cost across all dates with paise rounding. Values use the dates shown below. Excludes dividends and tax adjustments.</small>
  {open.map(p=><div className="position" key={p.key}><b>{p.name}</b>
- <p>{units(p.qty)} {p.kind==='gold'?'g':'units'} · Cost {cash(p.cost)} · Value {p.value===undefined?'unpriced':cash(p.value)}</p>
- {p.mark&&<small>{p.value===undefined?'Outdated price · ':''}{p.mark.date} · {p.mark.source} · {p.kind==='gold'?cash(Math.round(p.mark.price/10000)):unitPrice(p.mark.price)} each</small>}
+ <p>{units(p.qty)} {p.kind==='gold'?'g':'units'}, Cost {cash(p.cost)}, Value {p.value===undefined?'unpriced':cash(p.value)}</p>
+ {p.mark&&<small>{p.value===undefined?'Outdated price, ':''}{p.mark.date}, {p.mark.source}, {p.kind==='gold'?cash(Math.round(p.mark.price/10000)):unitPrice(p.mark.price)} each</small>}
  <div className="tradeActions"><button aria-label={'Enter price for '+p.name} disabled={busy} onClick={()=>pick({...p,mark:undefined},'price')}>Enter price</button><button disabled={busy} onClick={()=>pick({...p,mark:undefined},'buy')}>Record purchase</button><button disabled={busy} onClick={()=>pick({...p,mark:undefined},'sell')}>Record sale</button></div></div>)}
- <details><summary>History · {trades.length} entries</summary>{[...trades].reverse().map(t=><div className="position" key={t.id}><b>{t.name} · {cash(t.total)}</b><p>{t.date} · {t.side} · {units(t.qty)} {t.kind==='gold'?'grams':'units'}</p>
+ <details><summary>History ({trades.length} entries)</summary>{[...trades].reverse().map(t=><div className="position" key={t.id}><b>{t.name}, {cash(t.total)}</b><p>{t.date}, {t.side}, {units(t.qty)} {t.kind==='gold'?'grams':'units'}</p>
  {removing===t.id?<div className="tradeActions"><button disabled={busy} onClick={()=>{
   const next=trades.filter(x=>x.id!==t.id)
   void commit({...book,trades:next,marks:marks.filter(m=>next.some(x=>x.kind+'/'+x.code===m.key))},'Entry removed.')

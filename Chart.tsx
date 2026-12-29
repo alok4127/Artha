@@ -58,8 +58,8 @@ export function Chart({rows,m}:{rows:Entry[],m:string}){
           action.catch(()=>panel.scrollIntoView({block:'center',behavior:'instant'}))
         }}><span>Focus month</span><span>Exit focus</span></button>}
  {(peak.now?.daily??0)>0&&<button className="peak-day" type="button" title={'Highest spending day, '+peak.day+' '+label(m)}
-   onClick={()=>set(peak.day)}>{day===peak.day?'Peak · '+short(m)+' '+peak.day:'Find peak day'}</button>}</div>
- <small>Running total by day · {hasPrior?short(m)+' '+cash(current.at(-1)!)+' vs '+short(prev)+' '+cash(prior.at(-1)!):'No records for '+label(prev)}</small>
+   onClick={()=>set(peak.day)}>{day===peak.day?'Peak on '+short(m)+' '+peak.day:'Find peak day'}</button>}</div>
+ <small>Running total by day, {hasPrior?short(m)+' '+cash(current.at(-1)!)+' vs '+short(prev)+' '+cash(prior.at(-1)!):'No records for '+label(prev)}</small>
  <svg ref={plot} viewBox={'0 0 '+width+' '+(bottom+26)} role="img" aria-label={summary}
   onPointerDown={point} onPointerMove={e=>{if((!playing&&e.pointerType==='mouse')||e.buttons)point(e)}}>
  {ticks.map((text,j)=><g key={j}><line x1={left} x2={right} y1={y(step*j)} y2={y(step*j)} stroke="var(--border)" strokeDasharray="3 4"/>
@@ -83,7 +83,7 @@ export function Chart({rows,m}:{rows:Entry[],m:string}){
  {playing?'Stop':'Replay month'}</button>
  <label className="daySelect">Day {day}<input type="range" min="1" max={end} value={day}
   aria-label="Inspect spending day" aria-valuetext={valueText} onChange={e=>set(+e.target.value)}/></label></div>
- <small aria-live={playing?"off":"polite"} className="daily">Spent that day · {short(m)} {now?cash(now.daily):'—'}{hasPrior&&' / '+short(prev)+' '+(before?cash(before.daily):'—')}</small>
+ <small aria-live={playing?"off":"polite"} className="daily">Daily spending on {short(m)} {now?cash(now.daily):'—'}{hasPrior&&' / '+short(prev)+' '+(before?cash(before.daily):'—')}</small>
  <div className="spend-film">
   <div className="spend-days" role="group" aria-label="Daily expenses">
    {days.map(d=><button key={d.day} type="button" disabled={!d.now} aria-pressed={day===d.day}
@@ -94,12 +94,12 @@ export function Chart({rows,m}:{rows:Entry[],m:string}){
      set(n)
      e.currentTarget.parentElement?.querySelectorAll('button')[n-1]?.focus()
     }}
-    title={short(m)+' '+d.day+' · '+(d.now?cash(d.now.daily):'—')}
+    title={short(m)+' '+d.day+' '+(d.now?cash(d.now.daily):'—')}
     aria-label={short(m)+' '+d.day+', '+(d.now?cash(d.now.daily):'Outside month')}
     onClick={()=>set(d.day)}><i style={{height:(d.now?.daily??0)*100/dailyMax+'%'}}/></button>)}
   </div>
   <div className="purchase-line"><b>{short(m)} {day}</b><span>{!now?'Outside this month':purchases.length?
-    purchases.slice(0,2).map(row=>row.category+' '+cash(-row.amount)).join(' · ')+(purchases.length>2?' + '+(purchases.length-2)+' more':''):'No expenses recorded'}</span></div>
+    purchases.slice(0,2).map(row=>row.category+' '+cash(-row.amount)).join(', ')+(purchases.length>2?' + '+(purchases.length-2)+' more':''):'No expenses recorded'}</span></div>
  </div>
  <details className="dayTable"><summary>Daily spending table</summary>
  <div tabIndex={0} role="region" aria-label="Scrollable spending data">

@@ -58,14 +58,14 @@ dialog .masthead em{font-size:15px}
   .stats>div>span {display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600}
   .stats>div>span svg {width:27px;height:27px;padding:5px;border-radius:9px;background:#fff1b1;color:var(--accent);stroke-width:2}
   .stats>div:nth-child(2)>span svg {background:var(--pale);color:var(--accent)}
-  article .stats>div:last-child {
+  article .stats>div:last-of-type {
     border:1px solid var(--navy);margin:0;
     background:radial-gradient(ellipse at 110% 130%,var(--strong),transparent 62%),linear-gradient(120deg,var(--navy),var(--accent));
   }
-  .stats>div:last-child :is(span,strong,small) {color:var(--railtext)}
-  .stats>div:last-child span svg {background:#ffffff1a;color:#fff1a6}
-  .stats>div:last-child .gain {color:#b5ffcd!important}
-  .stats>div:last-child .loss {color:#ffc6c2!important}
+  .stats>div:last-of-type :is(span,strong,small) {color:var(--railtext)}
+  .stats>div:last-of-type span svg {background:#ffffff1a;color:#fff1a6}
+  .stats>div:last-of-type .gain {color:#b5ffcd!important}
+  .stats>div:last-of-type .loss {color:#ffc6c2!important}
   .chart svg { --navy:var(--accent);--blue:var(--other); }
   .chart svg polyline {stroke-width:3;stroke-linecap:round}
   .chart svg circle {stroke:var(--paper);stroke-width:1.2}
@@ -80,7 +80,7 @@ dialog .masthead em{font-size:15px}
 }
 @media screen and (max-width:600px) {
   #root article .stats>div {padding:13px;min-width:0}
-  #root article .stats>div:last-child {padding:16px;margin:0}
+  #root article .stats>div:last-of-type {padding:16px;margin:0}
   .stats>div>span {font-size:13px;gap:6px}
   .stats>div>span svg {width:22px;height:22px;padding:4px}
 }
