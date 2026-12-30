@@ -317,3 +317,24 @@ main article h2 {letter-spacing:-.016em}
     background:#f2b49f; color:#1a2a20; border-color:#996450
   }
 }
+
+/* The monthly surplus or shortfall carries more weight than its two inputs. */
+@media screen and (min-width:1080px) {
+  html #root article section.stats:not(:has([data-long=true])) {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.36fr)
+  }
+  html #root article section.stats > div {display:flex;flex-direction:column;justify-content:center;align-items:flex-start;container-type:inline-size}
+  html #root article section.stats > div > span {font-size:.95rem;letter-spacing:0}
+  html #root article section.stats strong:not([data-long=true]) {
+    font-size:clamp(1.6rem,13.5cqi,2.65rem);line-height:1.13;font-weight:540
+  }
+  html #root article section.stats > div:last-of-type strong:not([data-long=true]) {
+    font-size:clamp(2.25rem,15.8cqi,4.25rem);letter-spacing:-.035em;font-weight:660
+  }
+  html #root article section.stats > div:last-of-type > span {font-weight:650;font-size:1rem}
+  html #root article section.stats > div:first-child,
+  html #root article section.stats > div:nth-child(2) {border:0;box-shadow:none}
+  html #root article section.stats > div:nth-child(2) {border-inline-start:1px solid var(--border);border-radius:0}
+  #root main:has(article .stats) > header h1 {font-size:clamp(2rem,2.65vw,3rem)}
+  #root main:has(article .stats) > header .actions button.primary {font-weight:650;padding-inline:1.2rem}
+}
