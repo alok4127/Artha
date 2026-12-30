@@ -13,7 +13,7 @@ function change(diff:number){
 }
 const metrics=[['income','Income'],['expenses','Expenses'],['savings','Savings']] as const
 
-export function MonthlySummary({data,navigate,add}:{data:Month,navigate:(n:number)=>void,add:()=>void}){
+export function MonthlySummary({data,navigate,add,showPlan=true}:{data:Month,showPlan?:boolean,navigate:(n:number)=>void,add:()=>void}){
  const {rows,old,current,last,prev,need,afterGoals,budgets,over}=data
  const priority=over[0]??budgets[0]
  const savings=useRef<HTMLElement>(null)
@@ -45,10 +45,10 @@ export function MonthlySummary({data,navigate,add}:{data:Month,navigate:(n:numbe
    {!priority?'Set a category budget':over.length?<><b className="loss">{over.length} over budget</b>, {priority.name} exceeds its limit by {cash(-priority.left)}</>:
     <><b>{budgets.length===1?'Within budget':'All '+budgets.length+' within budget'}</b>, {cash(priority.left)} left for {priority.name}</>}
   </span><ChevronRight size={16}/></button>
-  <button onClick={()=>navigate(3)}><span>
+  {showPlan&&<button onClick={()=>navigate(3)}><span>
    {need?<><b className={afterGoals<0?'loss':'gain'}>{cash(Math.abs(afterGoals))} {afterGoals<0?'short':'left'}</b> against planned contributions of {cash(need)}</>:
    data.goals.length?'All goals funded':'Plan a savings goal'}
-  </span><ChevronRight size={16}/></button>
+  </span><ChevronRight size={16}/></button>}
  </div>}
  </>
 }

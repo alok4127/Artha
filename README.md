@@ -1,5 +1,11 @@
 # Artha — Give your money a purpose.
 
+With ₹35,000 in monthly income and ₹21,500 in expenses, how should you divide the remaining ₹13,500 between an emergency fund and a home deposit? Artha compares what you can save with what each deadline requires.
+
+[Try the allocation demo](https://alokramtekeportfolio.vercel.app/demos/artha/) · [Watch the full app](https://alokramtekeportfolio.vercel.app/assets/demos/artha.webm)
+
+Open **Artha.html** and use the sample data. On Overview, expand the savings gap to try a different split without editing either goal. Open Goals to check the original targets.
+
 ## Source and privacy
 
 [The source repository](https://github.com/alok4127/Artha) was public at the time of review. The npm private flag prevents accidental package publication. It does not restrict GitHub access. Treat all tracked content as public. Keep credentials, private statements, databases, backups and hosting bindings outside source control. Use only synthetic data during development. Source visibility does not establish who can access a running service.

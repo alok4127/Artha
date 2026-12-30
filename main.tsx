@@ -4,6 +4,7 @@ import {GoalBands} from './GuideQuestions'
 import {SecurityCentre,VerifyFields,verifyAction} from './SecurityCentre'
 import {Enrollment} from './Enrollment'
 import {ShieldCheck,FlaskConical,LockKeyhole} from 'lucide-react'
+import {SavingsSplit} from './SavingsSplit'
 import {Bar,Breakdown,MonthlySummary,ReportReview} from './MonthlyReview'
 import {monthly} from './monthly'
 import {valid} from './validate.mjs'
@@ -354,7 +355,8 @@ function App(){
  {feedback&&<div className="feedback" role="status">{feedback}</div>}
  {page===1&&sample&&<div className="notice"><button onClick={()=>{test(true);edit({kind:'import'})}}>Test CSV with a sample statement</button></div>}
  {(page===0||page===5)&&<>
- <MonthlySummary data={data} navigate={navigate} add={add}/>
+ {page===0&&<SavingsSplit key={data.current.savings+'-'+need} data={data} goals={b.goals} month={m} openGoals={()=>navigate(3)}/>}
+ <MonthlySummary data={data} navigate={navigate} add={add} showPlan={page!==0||!need||data.afterGoals>=0}/>
  <div className="grid"><Chart rows={b.entries} m={m}/><Breakdown data={data} select={name=>{navigate(1);select(name)}} add={add}/></div></>}
  {(page===0||page===3)&&goalTable}
  {(page===1||page===6)&&<Fraud/>}
