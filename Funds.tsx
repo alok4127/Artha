@@ -1,3 +1,4 @@
+import {standalone} from './offline'
 import type {PickAsset} from './Portfolio'
 import {parseNav} from './nav'
 import {fundContext} from './risk'
@@ -32,7 +33,7 @@ export function Funds({online=true,pickAsset}:{pickAsset:PickAsset,online?:boole
   try{
    const path='market?'+(code?'code=':'q=')+encodeURIComponent(input)
    let r
-   try{if(window.location.protocol==='file:')throw Object.assign(Error(),{status:503});r=await api(path)}
+   try{if(standalone)throw Object.assign(Error(),{status:503});r=await api(path)}
    catch(e){
     if([400,429].includes((e as {status?:number}).status||0))throw e
     r=await market(new URL('/api/'+path,'https://artha.invalid'),(url,options)=>

@@ -2,6 +2,10 @@ import {empty,type Book} from './ledger.ts'
 import type {Packet} from './secure.ts'
 import {valid} from './validate.mjs'
 
+// The single-file build can also be served over HTTPS without an account API or CSV worker.
+export const standalone=(typeof location!=='undefined'&&location.protocol==='file:')||
+ (typeof document!=='undefined'&&document.documentElement?.dataset?.standalone==='true')
+
 export const storage='artha.private.v1'
 export const conflict='Offline records changed elsewhere. Reload to unlock the latest copy. Nothing was overwritten.'
 

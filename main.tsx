@@ -12,7 +12,7 @@ import {Fraud} from './Fraud'
 import './security.css'
 import Portfolio from './Portfolio'
 import {Unlock,type Pending} from './Unlock'
-import {parseOffline,commitOffline,storage,conflict} from './offline'
+import {parseOffline,commitOffline,storage,conflict,standalone} from './offline'
 import type {Vault} from './secure'
 import {Guide} from './Guide'
 import {scan} from './risk'
@@ -73,7 +73,7 @@ function App(){
     try { localStorage.setItem('artha.rail', railCompact ? 'expanded' : 'compact') } catch { /* Session only */ }
   }
 
- const offline=typeof location!=='undefined'&&location.protocol==='file:'
+ const offline=standalone
  const [sample,mode]=useState(true),[trial,change]=useState(demo),[own,update]=useState(empty)
  const [planning,setPlanning]=useState(false)
  const [tab,start]=useState(0)

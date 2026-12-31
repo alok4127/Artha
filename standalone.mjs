@@ -11,6 +11,7 @@ const tag='<script type="module" crossorigin src="/'+entry+'"></script>'
 if(!entry||!page.includes(tag))throw Error('Unexpected Vite entry tag')
 // Encode HTML parser delimiters inside the trusted compiled JavaScript.
 const inline=js.replace(/<(?=\/?script|!--)/gi,'\\x3c')
-const html=page.replace(tag,'').replace('</body>',()=>'<script>'+inline+'</script></body>')
+const html=page.replace('<html ', '<html data-standalone="true" ').replace(tag,'').replace('</body>',()=>'<script>'+inline+'</script></body>')
+if(!html.includes('data-standalone="true"'))throw Error('Missing standalone edition marker')
 new Script(html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>')))
 writeFileSync('Artha.html',html)

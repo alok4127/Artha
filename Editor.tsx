@@ -1,3 +1,4 @@
+import {standalone} from './offline'
 import {useModal} from './useModal'
 import {sampleStatement} from './sampleStatement'
 import {Fraud} from './Fraud'
@@ -33,7 +34,7 @@ export default function Editor({edit,book,month,close,save,testing,mode}:{mode:s
    const buffer=await file.arrayBuffer()
    if(!dialog.current?.isConnected)return
    // The standalone file edition has no served worker asset. Online accounts fail closed if worker creation fails.
-   const incoming=location.protocol==='file:'?parseCSV(new TextDecoder('utf-8',{fatal:true}).decode(buffer)):await new Promise<Entry[]>((resolve,reject)=>{
+   const incoming=standalone?parseCSV(new TextDecoder('utf-8',{fatal:true}).decode(buffer)):await new Promise<Entry[]>((resolve,reject)=>{
     let worker:Worker
     try{worker=new Worker(new URL('./csv-worker.ts',import.meta.url),{type:'module'})}catch{reject(Error('Isolated CSV processing is unavailable. Reload Artha and try again.'));return}
     parser.current=worker
