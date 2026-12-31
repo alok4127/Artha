@@ -13,7 +13,7 @@ function change(diff:number){
 }
 const metrics=[['income','Income'],['expenses','Expenses'],['savings','Savings']] as const
 
-export function MonthlySummary({data,navigate,add,showPlan=true}:{data:Month,showPlan?:boolean,navigate:(n:number)=>void,add:()=>void}){
+export function MonthlySummary({data,navigate,add,children,showPlan=true}:{children?:React.ReactNode,data:Month,showPlan?:boolean,navigate:(n:number)=>void,add:()=>void}){
  const {rows,old,current,last,prev,need,afterGoals,budgets,over}=data
  const priority=over[0]??budgets[0]
  const savings=useRef<HTMLElement>(null)
@@ -30,7 +30,7 @@ export function MonthlySummary({data,navigate,add,showPlan=true}:{data:Month,sho
  <section className="stats" aria-label="Monthly totals">{metrics.map(([key,title])=>{
   const diff=current[key]-last[key]
   const amount=cash(current[key])
-  return <div key={key}><span>{title}</span>
+  return <div key={key} className={'entry-'+key}><span>{title}</span>
    <strong ref={key==='savings'?savings:undefined} data-long={amount.length>11} className={current[key]<0?'loss':''}>{amount}</strong>
    <small className={!compare&&rows.length&&old.length&&diff&&key==='savings'?(diff>0?'gain':'loss'):''}>
     {!rows.length?'No entries yet':!old.length?'No data for '+label(prev):compare?label(prev)+' '+cash(last[key]):change(diff)+' vs '+label(prev)}
@@ -39,6 +39,7 @@ export function MonthlySummary({data,navigate,add,showPlan=true}:{data:Month,sho
  {rows.length>0&&old.length>0&&<button type="button" className="compare-month"
    onClick={()=>setCompare(value=>!value)}>{compare?'Show changes':'Show '+label(prev)+' totals'}</button>}
  </section>
+ {children}
  {!rows.length?<div className="monthNotes"><button onClick={add}>No transactions this month. Add one <Plus size={16}/></button></div>:
  <div className="monthNotes">
   <button onClick={()=>navigate(2)}><span>

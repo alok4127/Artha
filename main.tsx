@@ -63,7 +63,7 @@ function AppearanceSwitch(){
 }
 import {ChevronLeft as RailChevron, LogOut as ExitIcon} from 'lucide-react'
 function App(){
- const textTitle = 'Artha'
+ const textTitle = 'Workspace'
  const [railCompact, setRailCompact] = useState(() => {
     try { return localStorage.getItem('artha.rail') === 'compact' } catch { return false }
   })
@@ -314,7 +314,7 @@ function App(){
  })}</>:<button className="empty" onClick={()=>edit({kind:'goal'})}>Set your first savings goal <Plus/></button>}</section>
  const indices=useMemo(()=>new Map(b.entries.map((e,i)=>[e,i])),[b])
  const matching=page!==1?[]:rows.filter(e=>(!filter||filter===e.category)&&e.name.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date))
- const name=sample?'Alok Ramteke':user?.name||'Private records'
+ const name=sample?'Demo household':user?.name||'Private records'
  const initials=name.split(/\s+/).map(s=>s[0]).slice(0,2).join('').toUpperCase()
  const greeting=now.getHours()<12?'morning':now.getHours()<17?'afternoon':'evening'
  const actions=['','transaction','budget','goal'] as const
@@ -345,8 +345,8 @@ function App(){
  {menu&&<button className="shade" aria-label="Close navigation" tabIndex={-1} onClick={()=>open(false)}/>}
  <main ref={content} data-private={!sample}><div className="mobile row"><button aria-label="Menu" aria-controls="main-navigation" aria-expanded={menu} onClick={toggleMenu}>{menu?<X/>:<Menu/>}</button><span className={sample?'sampleMode':''}><b>{modeLabel}</b><small>{modeDetail}</small></span><button onClick={switchBook}>{sample?'Use my records':'View sample'}</button></div>
  <header><div><label className="month">{label(m)} {m.slice(0,4)} <ChevronDown size={14}/><input type="month" aria-label="Reporting month" min="1000-01" max="9999-12" value={m} onClick={e=>{try{e.currentTarget.showPicker?.()}catch{e.currentTarget.focus()}}} onChange={e=>{if(e.target.value&&e.target.validity.valid){month(e.target.value);select('');search('');notify('');confirmPrint(false)}}}/></label>
- <h1>{page?pages[page]:'Good '+greeting+', '+name.split(/\s+/)[0]+'.'}</h1></div>
- <div className="actions">{page===0&&<button className="outline" onClick={add}><Plus size={17}/>New transaction</button>}{(page===4||page===1)&&<button className="outline" onClick={()=>guide(page===4?0:1)}><Compass size={17}/>{page===4?'Investment guide':'Check payment'}</button>}{page<2&&<button key={page} className={page?'outline':'primary'} onClick={()=>{if(!user){intend(true);switchBook();return}if(sample)switchBook();edit({kind:'import'})}}><Upload size={17}/>{sample?'Import private CSV':'Import CSV'}</button>}
+ <h1>{page?pages[page]:sample?'Sample monthly plan':'Good '+greeting+', '+name.split(/\s+/)[0]+'.'}</h1></div>
+ <div className="actions">{page===0&&<button className="outline" onClick={add}><Plus size={17}/>New transaction</button>}{(page===4||page===1)&&<button className="outline" onClick={()=>guide(page===4?0:1)}><Compass size={17}/>{page===4?'Investment guide':'Check payment'}</button>}{page<2&&<button key={page} className={page||sample?'outline':'primary'} onClick={()=>{if(!user){intend(true);switchBook();return}if(sample)switchBook();edit({kind:'import'})}}><Upload size={17}/>{sample?'Import private CSV':'Import CSV'}</button>}
  {page>0&&page<4&&<button className="primary" onClick={()=>edit({kind:actions[page] as Edit['kind']})}><Plus size={17}/>New {actions[page]}</button>}
  {page===5&&<button className="primary" onClick={()=>sample?window.print():confirmPrint(true)}>Print report</button>}</div></header>
  <article data-screen={pages[page]} key={page+'-'+m+sample}>
@@ -355,8 +355,9 @@ function App(){
  {feedback&&<div className="feedback" role="status">{feedback}</div>}
  {page===1&&sample&&<div className="notice"><button onClick={()=>{test(true);edit({kind:'import'})}}>Test CSV with a sample statement</button></div>}
  {(page===0||page===5)&&<>
+ <MonthlySummary data={data} navigate={navigate} add={add} showPlan={page!==0||!need||data.afterGoals>=0}>
  {page===0&&<SavingsSplit key={data.current.savings+'-'+need} data={data} goals={b.goals} month={m} openGoals={()=>navigate(3)}/>}
- <MonthlySummary data={data} navigate={navigate} add={add} showPlan={page!==0||!need||data.afterGoals>=0}/>
+ </MonthlySummary>
  <div className="grid"><Chart rows={b.entries} m={m}/><Breakdown data={data} select={name=>{navigate(1);select(name)}} add={add}/></div></>}
  {(page===0||page===3)&&goalTable}
  {(page===1||page===6)&&<Fraud/>}

@@ -4,7 +4,7 @@ With ₹35,000 in monthly income and ₹21,500 in expenses, how should you divid
 
 [Try the allocation demo](https://alokramtekeportfolio.vercel.app/demos/artha/) · [Watch the full app](https://alokramtekeportfolio.vercel.app/assets/demos/artha.webm)
 
-Open **Artha.html** and use the sample data. On Overview, expand the savings gap to try a different split without editing either goal. Open Goals to check the original targets.
+For a local copy, run `npm ci` and `npm run build` in the repository root. Open the generated **Artha.html** and use the sample data. On Overview, expand the savings gap to try a different split without editing either goal. Open Goals to check the original targets.
 
 ## Source and privacy
 
