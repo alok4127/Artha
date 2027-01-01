@@ -11,7 +11,7 @@ import {setup} from './hosted/fixture.mjs'
 import worker from './hosted/dist/server/index.js'
 
 const axe=readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8')
-const browser=await chromium.launch({channel:'chrome',headless:true})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']})
 try{
  for(const target of ['Node','Worker']){
   const local=target==='Node'

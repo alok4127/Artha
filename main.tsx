@@ -57,7 +57,7 @@ function AppearanceSwitch(){
   setDark(!dark)
   try{localStorage.setItem('artha.appearance',dark?'light':'dark')}catch{/* Use for this visit. */}
  }
- return <button type="button" className="switch appearance" title={dark?'Light mode':'Dark mode'} aria-label="Dark mode"  aria-pressed={dark} onClick={toggle}>
+ return <button type="button" className="switch appearance" onClick={toggle}>
   {dark?'Light mode':'Dark mode'}{dark?<Sun size={16}/>:<Moon size={16}/>}
  </button>
 }

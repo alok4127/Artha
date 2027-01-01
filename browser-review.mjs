@@ -17,7 +17,7 @@ const standalone=new URL('Artha.html',import.meta.url).href
 const errors=[]
 let browser
 try{
- browser=await chromium.launch({channel:'chrome',headless:true})
+ browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']})
  const context=await browser.newContext({hasTouch:true,acceptDownloads:false})
  await context.route('**/*',route=>{
   const url=route.request().url()

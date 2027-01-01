@@ -46,6 +46,8 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build and test with synthetic fixtures
         run: npm run verify
+      - name: Check passkeys and responsive browser workflows with disposable accounts
+        run: npm run test:browser
       - name: Dependency vulnerability gate
         run: npm audit --audit-level=high
       - name: Isolated Docker production-mode smoke test (synthetic only)
