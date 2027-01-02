@@ -35,6 +35,7 @@ export function SavingsSplit({data,goals,month,openGoals}:{
     const projection=!monthly?'Paused':months>1200?'Over 100 years':periodName(month,months)
     return <p key={i}><b>{goal.name}</b><br/>Projected finish · {projection} · Target {periodName(month,goal.months)}</p>
    })}</div>
+   <button type="button" onClick={()=>setSplit(Math.floor(available/2))}>Split equally</button>
    <button type="button" onClick={()=>setSplit(undefined)}>Reset split</button>
   </>}
   <button type="button" onClick={openGoals}>Review goals →</button>
